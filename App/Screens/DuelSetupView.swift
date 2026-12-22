@@ -16,7 +16,7 @@ struct DuelSetupView: View {
     var body: some View {
         NavigationStack {
             ActionScreen {
-                VStack(alignment: .leading, spacing: Space.section) {
+                VStack(alignment: .leading, spacing: 22) {
                     RulesSentence(rules: rules)
                     AppsSection(picking: picking)
                     ChoiceRow(title: "Minutes per hit", choices: DuelRules.minuteChoices, selection: $rules.minutesPerHit) { "\($0) minutes" }
@@ -24,7 +24,7 @@ struct DuelSetupView: View {
                     ChoiceRow(title: "Starting health", choices: DuelRules.healthChoices, selection: $rules.maxHealth) { "\($0) health" }
                 }
                 .padding(.horizontal, Space.margin)
-                .padding(.vertical, 16)
+                .padding(.vertical, 12)
             } actions: {
                 if let failure { Notice(text: failure.message) }
                 Button(hasApps ? "Create invite" : "Choose apps") {
