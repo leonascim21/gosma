@@ -1,0 +1,13 @@
+# Local agent instructions — never commit
+CLAUDE.md
+AGENTS.md
+
+# Xcode
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcuserstate
+.DS_Store
+.claude/worktrees/
