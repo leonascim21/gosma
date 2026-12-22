@@ -86,6 +86,30 @@ private func duel(host: [Hit] = [], guest: [Hit]? = []) -> Duel {
         HitRecorder.newHits(reaching: index, at: noon + minutes * 60, config: config, existing: existing, calendar: calendar)
     }
 
+    private func isFalse(_ index: Int, minutes: Double, existing: [Hit] = []) -> Bool {
+        HitRecorder.isFalseMark(index, at: noon + minutes * 60, config: config, existing: existing, calendar: calendar)
+    }
+
+    @Test func `only marks nobody can have reached are false`() {
+        #expect(isFalse(1, minutes: 0.1)) // Seconds after the start.
+        #expect(!isFalse(1, minutes: 10))
+        let first = record(1, minutes: 10)
+        #expect(!isFalse(1, minutes: 11, existing: first)) // The same callback again.
+        #expect(isFalse(2, minutes: 10.1, existing: first)) // The rest of a burst.
+        #expect(!isFalse(2, minutes: 20, existing: first))
+        let fallen = (1...4).map { Hit(id: "old.\($0)", date: noon, damage: 25) }
+        #expect(!isFalse(1, minutes: 0.1, existing: fallen))
+    }
+
+    @Test func `counting works again after a false burst, without looping`() throws {
+        let fresh = try #require(config.recovered(at: noon + 5))
+        #expect(fresh.sessionID != config.sessionID && fresh.duelID == config.duelID && fresh.rules == config.rules)
+        let hits = HitRecorder.newHits(reaching: 1, at: noon + 11 * 60, config: fresh, existing: [], calendar: calendar)
+        #expect(hits.count == 1)
+        #expect(fresh.recovered(at: noon + 8) == nil)
+        #expect(fresh.recovered(at: noon + 11 * 60) != nil)
+    }
+
     @Test func `a mark becomes one hit, once`() {
         let first = record(1, minutes: 10)
         #expect(first.map(\.id) == ["2026-12-22.S.1"])

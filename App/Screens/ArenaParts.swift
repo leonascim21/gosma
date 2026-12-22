@@ -1,0 +1,254 @@
+import DuelCore
+import SlimeKit
+import SwiftUI
+import UserNotifications
+
+/// Names and health, face to face like the slimes below them.
+struct ArenaHeader: View {
+    let match: Match
+    let health: (Side) -> Int
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 20) {
+            meter(for: match.side, edge: .leading)
+            meter(for: match.side.opponent, edge: .trailing)
+        }
+    }
+
+    @ViewBuilder private func meter(for side: Side, edge: HorizontalAlignment) -> some View {
+        if let fighter = match.duel[side] {
+            HealthMeter(fighter: fighter, health: health(side), maxHealth: match.rules.maxHealth, edge: edge)
+        }
+    }
+}
+
+private struct HealthMeter: View {
+    let fighter: Fighter
+    let health: Int
+    let maxHealth: Int
+    let edge: HorizontalAlignment
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize = 44
+
+    var body: some View {
+        VStack(alignment: edge, spacing: 4) {
+            Text(fighter.name)
+                .font(.label)
+                .foregroundStyle(.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text("\(health)")
+                .font(.system(size: numberSize, weight: .heavy, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(.ink)
+                .contentTransition(.numericText(value: Double(health)))
+            HealthBar(value: Double(health) / Double(maxHealth), color: fighter.look.color.base, edge: edge)
+                .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: edge, vertical: .top))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(fighter.name)
+        .accessibilityValue("\(health) of \(maxHealth) health")
+    }
+}
+
+/// Floats up as the blow lands, on the victim's outer side so the attacker doesn't cover it.
+/// Starts halfway up the stage and rises 40 points, which keeps it clear of the names and health bars.
+/// The director announces the hit, so VoiceOver skips this.
+struct DamageNumber: View {
+    let damage: Int
+    let color: Color
+    let edge: Alignment
+    @State private var isLeaving = false
+    @ScaledMetric(relativeTo: .largeTitle) private var size = 34
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text("−\(damage)")
+            .font(.system(size: size, weight: .heavy, design: .rounded))
+            .foregroundStyle(color)
+            .offset(y: isLeaving && !reduceMotion ? -40 : 0)
+            .animation(.easeOut(duration: 0.6), value: isLeaving)
+            .opacity(isLeaving ? 0 : 1)
+            .animation(.linear(duration: 0.25).delay(0.35), value: isLeaving)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: edge)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear { isLeaving = true }
+    }
+}
+
+/// The rules, anything that needs attention, and the latest hits.
+struct ArenaLog: View {
+    let match: Match
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight = 36
+    @Environment(AppModel.self) private var model
+
+    private struct Entry: Identifiable {
+        let id: String
+        let fighter: Fighter
+        let hit: Hit
+    }
+
+    /// Only hits already acted out, so the list never spoils the replay.
+    private var entries: [Entry] {
+        Side.allCases
+            .flatMap { side in
+                match.visibleHits(of: side).compactMap { hit in
+                    match.duel[side].map { Entry(id: hit.id, fighter: $0, hit: hit) }
+                }
+            }
+            .sorted { $0.hit.date > $1.hit.date }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if !match.isPractice {
+                TrackingNotice(match: match)
+                if match.me.isTracking { AlertsOffer() }
+                if let failure = model.syncFailure {
+                    Notice(text: failure.syncMessage) {
+                        TextLink("Try again") { Task { await model.sync() } }
+                    }
+                }
+            }
+            Text(match.rules.price)
+                .accessibilityLabel(match.rules.spokenPrice)
+                .font(.label)
+                .foregroundStyle(.ink)
+            TimelineView(.everyMinute) { timeline in
+                VStack(spacing: 0) {
+                    if entries.isEmpty {
+                        Text(match.isPractice ? "Pick who’s been scrolling and see what happens." : "No hits yet. Keep it that way.")
+                            .font(.note)
+                            .foregroundStyle(.inkSoft)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    ForEach(entries.prefix(3)) { entry in
+                        row(entry, now: timeline.date)
+                    }
+                }
+                // Room for three from the start, so the slimes don't shift as the list grows.
+                .frame(minHeight: rowHeight * 3, alignment: .top)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.settle, value: entries.map(\.id))
+    }
+
+    private func row(_ entry: Entry, now: Date) -> some View {
+        let news = Text("\(entry.fighter.name) −\(entry.hit.damage)").foregroundStyle(.ink)
+        let age = Text(entry.hit.date.ago(from: now)).foregroundStyle(.inkSoft)
+        return HStack(spacing: 10) {
+            Circle().fill(entry.fighter.look.color.base).frame(width: 10, height: 10)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    news
+                    Spacer(minLength: 0)
+                    age
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    news
+                    age
+                }
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .font(.note)
+        .frame(minHeight: rowHeight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(entry.fighter.name) lost \(entry.hit.damage) health, \(entry.hit.date.ago(from: now))")
+    }
+}
+
+/// Says so when someone's minutes aren't being counted.
+private struct TrackingNotice: View {
+    let match: Match
+    @State private var picking = AppPicking()
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if !match.me.isTracking {
+                if picking.wasDenied {
+                    AccessProblem { Task { await reactivate() } }
+                } else {
+                    Notice(text: model.trackingFailure?.errorDescription ?? "Your minutes aren’t being counted.") {
+                        TextLink(model.screenTime.selectionCount == 0 ? "Choose apps" : "Turn on") { Task { await reactivate() } }
+                    }
+                }
+            }
+            if let rival = match.rival, !rival.isTracking {
+                Notice(text: "\(rival.name)’s minutes aren’t being counted. Ask them to open Gosma.")
+            }
+        }
+        .appPicker(picking, model.screenTime)
+        .onChange(of: picking.isPickerShown) { _, isShown in
+            if !isShown { Task { await model.sync() } }
+        }
+    }
+
+    private func reactivate() async {
+        if model.screenTime.selectionCount == 0 {
+            await picking.start(model.screenTime)
+        } else if await picking.confirmAccess(model.screenTime) {
+            await model.sync()
+        }
+    }
+}
+
+/// Offers a heads-up for each hit, and only then lets iOS ask.
+private struct AlertsOffer: View {
+    @State private var isUndecided = false
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if isUndecided {
+                Notice(text: "Want to know when your slime gets hit?") {
+                    TextLink("Notify me") {
+                        Task {
+                            _ = await model.screenTime.requestNotifications()
+                            isUndecided = false
+                        }
+                    }
+                }
+            }
+        }
+        .task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            isUndecided = settings.authorizationStatus == .notDetermined
+        }
+    }
+}
+
+/// Stands in for real screen time, so the game can be tried without a friend.
+struct PracticeControls: View {
+    let match: Match
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let rival = match.rival?.name ?? "Your rival"
+        VStack(spacing: 12) {
+            Text("Who just spent \(match.rules.minutesPerHit.asScreenTime) scrolling?")
+                .font(.note)
+                .foregroundStyle(.inkSoft)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { buttons(rival) }
+                VStack(spacing: 8) { buttons(rival) }
+            }
+            .buttonStyle(.secondary)
+        }
+        .disabled(match.duel.phase != .active)
+    }
+
+    @ViewBuilder private func buttons(_ rival: String) -> some View {
+        let time = match.rules.minutesPerHit.asSpokenScreenTime
+        Button("You") { model.simulateHit(on: match.side) }
+            .accessibilityLabel("You just spent \(time) scrolling")
+        Button(rival) { model.simulateHit(on: match.side.opponent) }
+            .accessibilityLabel("\(rival) just spent \(time) scrolling")
+    }
+}

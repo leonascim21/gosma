@@ -1,0 +1,208 @@
+import DuelCore
+import SlimeKit
+import SwiftUI
+
+struct JoinView: View {
+    @State var code: String
+    @State private var invite: Duel?
+    @State private var picking = AppPicking()
+    @State private var isBusy = false
+    @State private var problem: String?
+    /// Read once: accepting makes it true while this sheet is still sliding away.
+    @State private var isAlreadyDueling = false
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if isAlreadyDueling {
+                    alreadyDueling
+                } else if let invite {
+                    InviteDetails(invite: invite, picking: picking)
+                        .transition(.opacity)
+                } else {
+                    entry
+                }
+            }
+            .background(.white)
+            .navigationTitle(invite == nil ? "Join a duel" : "Invite")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+        .appPicker(picking, model.screenTime)
+        .interactiveDismissDisabled(isBusy)
+        .task {
+            isAlreadyDueling = model.isBusy
+            if !code.isEmpty, !isAlreadyDueling { await look() }
+        }
+    }
+
+    private var entry: some View {
+        ActionScreen {
+            VStack(alignment: .leading, spacing: Space.section) {
+                Text("What’s the code?")
+                    .font(.display)
+                    .foregroundStyle(.ink)
+                CodeField(code: $code)
+                if let problem { Notice(text: problem) }
+            }
+            .padding(.horizontal, Space.margin)
+            .padding(.vertical, 16)
+        } actions: {
+            Button("See invite") { Task { await look() } }
+                .buttonStyle(.primary(isBusy: isBusy))
+                .disabled(isBusy || code.count < InviteCode.length)
+        }
+        .onChange(of: code) { _, new in
+            problem = nil
+            if new.count == InviteCode.length { Task { await look() } }
+        }
+    }
+
+    private var isStillInviting: Bool { model.match?.rival == nil }
+
+    private var alreadyDueling: some View {
+        ContentUnavailableView {
+            Text(isStillInviting ? "Your own invite is still open" : "You’re already in a duel").font(.heading).foregroundStyle(.ink)
+        } description: {
+            Text(isStillInviting ? "Cancel it first, then open your friend’s invite again." : "Finish it before you join another.").font(.copy).foregroundStyle(.inkSoft)
+        }
+    }
+
+    private func look() async {
+        guard !isBusy else { return }
+        guard let code = InviteCode.normalize(code) else {
+            problem = "That code isn’t right. Codes never use 0, 1, I, L, or O."
+            return
+        }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let found = try await model.openInvite(code: code)
+            withAnimation(.settle) { invite = found }
+        } catch {
+            problem = error.logged().message
+        }
+    }
+}
+
+/// Six boxes in front of one ordinary text field.
+private struct CodeField: View {
+    @Binding var code: String
+    /// What was really typed. Rewriting the field at every key would drop letters typed quickly.
+    @State private var typed = ""
+    @FocusState private var isFocused: Bool
+    @ScaledMetric(relativeTo: .title) private var letterSize = 30
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<InviteCode.length, id: \.self) { index in
+                let letters = Array(code)
+                Text(index < letters.count ? String(letters[index]) : " ")
+                    .font(.system(size: letterSize, weight: .bold, design: .rounded))
+                    .minimumScaleFactor(0.4)
+                    .foregroundStyle(.ink)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(.fog, in: .rect(cornerRadius: 16))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16)
+                            .strokeBorder(.ink, lineWidth: 2.5)
+                            .opacity(isFocused && index == min(letters.count, InviteCode.length - 1) ? 1 : 0)
+                    }
+            }
+        }
+        .accessibilityHidden(true)
+        .overlay {
+            TextField("", text: $typed)
+                .keyboardType(.asciiCapable)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .focused($isFocused)
+                .foregroundStyle(.clear)
+                .tint(.clear)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
+                .accessibilityLabel("Six-character code")
+        }
+        .onChange(of: typed) { _, new in
+            code = Self.clean(new)
+            if code.count == InviteCode.length { typed = code }
+        }
+        .onAppear {
+            typed = code
+            isFocused = true
+        }
+    }
+
+    /// People paste the link, or even the whole message, as often as the bare code.
+    private static func clean(_ input: String) -> String {
+        if let start = input.range(of: "gosma://", options: .caseInsensitive) {
+            let link = input[start.lowerBound...].prefix { !$0.isWhitespace }
+            if let code = URL(string: String(link)).flatMap(InviteCode.code) { return code }
+        }
+        return String(input.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(InviteCode.length))
+    }
+}
+
+private struct InviteDetails: View {
+    let invite: Duel
+    let picking: AppPicking
+    @State private var isAccepting = false
+    @State private var isAskingToShare = false
+    @AppStorage(SharingConsent.key) private var hasAgreedToShare = false
+    @State private var failure: DuelServiceError?
+    @Environment(AppModel.self) private var model
+
+    private var hasApps: Bool { model.screenTime.selectionCount > 0 }
+
+    var body: some View {
+        ActionScreen {
+            VStack(alignment: .leading, spacing: 24) {
+                SlimeView(look: invite.host.look, mood: .happy)
+                    .frame(height: 220)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("\(invite.host.name)’s slime")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(invite.host.name) challenged you")
+                        .font(.display)
+                        .foregroundStyle(.ink)
+                    Text("\(invite.rules.price) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
+                        .accessibilityLabel("\(invite.rules.spokenPrice) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
+                        .font(.copy)
+                        .foregroundStyle(.inkSoft)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                AppsSection(picking: picking)
+            }
+            .padding(.horizontal, Space.margin)
+            .padding(.vertical, 16)
+        } actions: {
+            if let failure { Notice(text: failure.message) }
+            Button(hasApps ? "Accept duel" : "Choose apps") {
+                if hasApps, !hasAgreedToShare { isAskingToShare = true; return }
+                Task { await hasApps ? accept() : picking.start(model.screenTime) }
+            }
+            .buttonStyle(.primary(isBusy: isAccepting))
+            .disabled(isAccepting)
+            .sharingConsent(isPresented: $isAskingToShare) {
+                hasAgreedToShare = true
+                Task { await accept() }
+            }
+        }
+    }
+
+    private func accept() async {
+        isAccepting = true
+        defer { isAccepting = false }
+        do {
+            try await model.acceptInvite(code: invite.id)
+        } catch {
+            failure = error.logged()
+        }
+    }
+}

@@ -7,12 +7,23 @@ public struct MonitorConfig: Codable, Hashable, Sendable {
     public let sessionID: String
     public let startedAt: Date
     public let rules: DuelRules
+    /// True when the extension started this session to recover from false marks.
+    public private(set) var isRecovery = false
 
     public init(duelID: String, sessionID: String = String(UUID().uuidString.prefix(8)), startedAt: Date, rules: DuelRules) {
         self.duelID = duelID
         self.sessionID = sessionID
         self.startedAt = startedAt
         self.rules = rules
+    }
+
+    /// The session to count with after a false mark. Nil right after another recovery: if iOS keeps
+    /// misfiring, restarting each time would loop.
+    public func recovered(at now: Date) -> MonitorConfig? {
+        guard !isRecovery || now.timeIntervalSince(startedAt) >= 10 * 60 else { return nil }
+        var fresh = MonitorConfig(duelID: duelID, startedAt: now, rules: rules)
+        fresh.isRecovery = true
+        return fresh
     }
 
     /// Usage marks to watch each day: 1 × minutesPerHit, 2 × minutesPerHit…
@@ -76,6 +87,20 @@ public enum HitRecorder {
             remaining -= config.rules.damagePerHit
         }
         return hits
+    }
+
+    /// Whether iOS reported a mark that nobody can have reached yet. It won't report that mark
+    /// again today, so real minutes would go uncounted unless monitoring starts over.
+    public static func isFalseMark(
+        _ index: Int, at now: Date, config: MonitorConfig,
+        existing: [Hit], calendar: Calendar = .current
+    ) -> Bool {
+        guard index >= 1, existing.reduce(0, { $0 + $1.damage }) < config.rules.maxHealth else { return false }
+        let session = "\(label(calendar.startOfDay(for: now), calendar)).\(config.sessionID)."
+        let isRepeat = existing.contains { hit in
+            hit.id.hasPrefix(session) && Int(hit.id.dropFirst(session.count)).map { $0 >= index } == true
+        }
+        return !isRepeat && newHits(reaching: index, at: now, config: config, existing: existing, calendar: calendar).isEmpty
     }
 
     private static func label(_ day: Date, _ calendar: Calendar) -> String {
