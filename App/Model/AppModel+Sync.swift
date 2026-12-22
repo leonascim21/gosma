@@ -1,0 +1,101 @@
+import DuelCore
+import Foundation
+import os
+
+extension AppModel {
+    /// Runs while the app is in front: catches up right away, then keeps an eye on the rival.
+    func stayInSync() async {
+        isCatchingUp = isBusy
+        let deadline = Task {
+            try? await Task.sleep(for: .seconds(4))
+            isCatchingUp = false
+        }
+        while !Task.isCancelled {
+            await sync()
+            deadline.cancel()
+            isCatchingUp = false
+            try? await Task.sleep(for: .seconds(20))
+        }
+    }
+
+    func sync() async {
+        guard !isSyncing else {
+            needsAnotherSync = true
+            return
+        }
+        isSyncing = true
+        defer { isSyncing = false }
+        repeat {
+            needsAnotherSync = false
+            await syncOnce()
+        } while needsAnotherSync && !Task.isCancelled
+    }
+
+    private func syncOnce() async {
+        do {
+            collectHits()
+            try await emptyOutbox()
+            guard let match, !match.isPractice else { return }
+            try await publishChanges()
+            let remote = try await service.fetch(code: match.duel.id)
+            // The player may have left this duel while we were waiting.
+            guard self.match?.duel.id == match.duel.id else { return }
+            saved.match?.adopt(remote)
+            updateTracking()
+            try await publishChanges()
+            syncFailure = nil
+        } catch {
+            guard !Task.isCancelled else { return }
+            syncFailure = error.logged()
+            updateTracking()
+        }
+    }
+
+    private func collectHits() {
+        guard let match, !match.isPractice, match.rival != nil else { return }
+        let hits = screenTime.recordedHits(duelID: match.duel.id)
+        saved.match?.updateMe { $0.merge(hits) }
+    }
+
+    /// Minutes only count while both players are in: watching starts at the first sync
+    /// that sees the rival and stops with the duel.
+    private func updateTracking() {
+        guard let match, !match.isPractice else { return }
+        switch match.duel.phase {
+        case .waitingForRival:
+            break
+        case .active:
+            if !screenTime.isMonitoring(duelID: match.duel.id) {
+                do {
+                    try screenTime.startMonitoring(duelID: match.duel.id, rules: match.rules)
+                    trackingFailure = nil
+                } catch {
+                    trackingFailure = error as? ScreenTimeError ?? .couldNotStart
+                    Logger.app.error("Couldn't start monitoring: \(error)")
+                }
+            }
+            let isTracking = screenTime.isMonitoring(duelID: match.duel.id)
+            saved.match?.updateMe { $0.isTracking = isTracking }
+        case .finished:
+            screenTime.stopMonitoring()
+        }
+    }
+
+    private func publishChanges() async throws(DuelServiceError) {
+        guard let match, match.hasUnsentChanges else { return }
+        let me = match.me
+        try await service.publish(me, side: match.side, code: match.duel.id)
+        if self.match?.duel.id == match.duel.id { saved.match?.published = me }
+    }
+
+    private func emptyOutbox() async throws(DuelServiceError) {
+        while let parcel = saved.outbox.first {
+            do {
+                try await service.publish(parcel.fighter, side: parcel.side, code: parcel.code)
+            } catch .notFound {
+                // That duel no longer exists, so there is nobody left to tell.
+            }
+            saved.outbox.removeAll { $0 == parcel }
+        }
+    }
+}
