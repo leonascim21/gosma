@@ -1,7 +1,7 @@
 import Foundation
 
-/// Files in the App Group. Each file has exactly one writer, so app and extension never race:
-/// the app writes the config, the extension writes the hits.
+/// Files in the App Group. The app writes the config and the extension writes the hits, so they
+/// don't race. The one exception: the extension replaces the config to recover from false marks.
 public struct SharedStore: Sendable {
     public static let appGroup = "group.com.leonascim.gosma"
 
@@ -38,6 +38,12 @@ public struct SharedStore: Sendable {
             try? write(existing + new, to: files[1])
         }
         return new
+    }
+
+    /// See `HitRecorder.isFalseMark`. An unreadable hits file is no proof of anything.
+    public func isFalseMark(_ index: Int, at now: Date = .now) -> Bool {
+        guard let config = loadConfig(), let existing = try? loadHits(config.duelID) else { return false }
+        return HitRecorder.isFalseMark(index, at: now, config: config, existing: existing)
     }
 
     /// The second is a spare: a damaged file must not give health back.

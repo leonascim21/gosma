@@ -61,7 +61,7 @@ public struct SlimeArenaView: View {
             deliver(simulation.flush())
         }
         .accessibilityElement()
-        .accessibilityLabel("Arena. \(left.look.spoken(mood: left.mood, vitality: left.vitality)) contra \(right.look.spoken(mood: right.mood, vitality: right.vitality))")
+        .accessibilityLabel("Arena. \(left.look.spoken(mood: left.mood, vitality: left.vitality)) versus \(right.look.spoken(mood: right.mood, vitality: right.vitality))")
         .accessibilityAddTraits(.isImage)
     }
 

@@ -44,9 +44,9 @@ public struct AccessoryIcon: View {
 
     private var name: String {
         switch item {
-        case .hat(let hat): hat.spokenName ?? "sem chapéu"
-        case .eyewear(let eyewear): eyewear.spokenName ?? "sem óculos"
-        case .neckwear(let neckwear): neckwear.spokenName ?? "sem acessório no pescoço"
+        case .hat(let hat): hat.spokenName ?? "no hat"
+        case .eyewear(let eyewear): eyewear.spokenName ?? "no eyewear"
+        case .neckwear(let neckwear): neckwear.spokenName ?? "no neckwear"
         }
     }
 
