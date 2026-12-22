@@ -1,0 +1,88 @@
+import SwiftUI
+
+/// Where things attach to the goo right now, derived from the deformed outline.
+struct BodyFrame: Sendable {
+    var outline: [Vec]
+    /// Best-fit linear map from the resting gumdrop to the current outline.
+    private(set) var axisX: Vec
+    private(set) var axisY: Vec
+    private var center: Vec
+    private(set) var headTop: Vec
+    private(set) var headAngle: Double
+
+    static let resting = BodyFrame(outline: BodyShape.gumdrop.points)
+
+    init(outline: [Vec]) {
+        self.outline = outline
+        let rest = Rest.shared
+        let center = outline.reduce(.zero, +) / Double(outline.count)
+        var xx = 0.0, xy = 0.0, yx = 0.0, yy = 0.0
+        for (point, reference) in zip(outline, rest.centered) {
+            let local = point - center
+            xx += local.x * reference.x; xy += local.x * reference.y
+            yx += local.y * reference.x; yy += local.y * reference.y
+        }
+        let inverse = rest.inverse
+        axisX = Vec(xx * inverse.xx + xy * inverse.xy, yx * inverse.xx + yy * inverse.xy)
+        axisY = Vec(xx * inverse.xy + xy * inverse.yy, yx * inverse.xy + yy * inverse.yy)
+        self.center = center
+
+        let count = outline.count
+        headTop = (outline[count - 1] + outline[0] * 2 + outline[1]) / 4
+        let across = outline[3] - outline[count - 3]
+        headAngle = atan2(across.y, across.x)
+    }
+
+    /// Where a spot of the resting body has moved to.
+    func map(_ rest: Vec) -> Vec {
+        let local = rest - Rest.shared.center
+        return center + axisX * local.x + axisY * local.y
+    }
+
+    var stretchX: Double { axisX.length }
+    var stretchY: Double { axisY.length }
+    var tilt: Double { atan2(axisX.y, axisX.x) }
+
+    /// Left and right edges of the body at the height of the resting outline's `restY`.
+    func sides(at restY: Double) -> (left: Vec, right: Vec) {
+        let rest = BodyShape.gumdrop.points, half = rest.count / 2
+        func edge(_ indices: some Sequence<Int>) -> Vec {
+            for i in indices {
+                let next = (i + 1) % rest.count
+                let (a, b) = (rest[i].y, rest[next].y)
+                if (a - restY) * (b - restY) <= 0, a != b {
+                    return mix(outline[i], outline[next], (restY - a) / (b - a))
+                }
+            }
+            return headTop
+        }
+        return (edge((half..<rest.count).reversed()), edge(0..<half))
+    }
+
+    var bounds: (min: Vec, max: Vec) {
+        var low = outline[0], high = outline[0]
+        for point in outline {
+            low = Vec(Swift.min(low.x, point.x), Swift.min(low.y, point.y))
+            high = Vec(Swift.max(high.x, point.x), Swift.max(high.y, point.y))
+        }
+        return (low, high)
+    }
+
+    private struct Rest: Sendable {
+        static let shared = Rest()
+        let center: Vec
+        let centered: [Vec]
+        let inverse: (xx: Double, xy: Double, yy: Double)
+
+        init() {
+            let points = BodyShape.gumdrop.points
+            let center = points.reduce(.zero, +) / Double(points.count)
+            self.center = center
+            centered = points.map { $0 - center }
+            var xx = 0.0, xy = 0.0, yy = 0.0
+            for point in centered { xx += point.x * point.x; xy += point.x * point.y; yy += point.y * point.y }
+            let determinant = xx * yy - xy * xy
+            inverse = (yy / determinant, -xy / determinant, xx / determinant)
+        }
+    }
+}
