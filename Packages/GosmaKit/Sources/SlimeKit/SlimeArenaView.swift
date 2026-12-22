@@ -1,0 +1,104 @@
+import DuelCore
+import SwiftUI
+
+public struct ArenaFighter: Hashable, Sendable {
+    public var look: SlimeLook
+    public var mood: SlimeMood
+    public var vitality: Double
+    public init(look: SlimeLook, mood: SlimeMood = .idle, vitality: Double = 1) {
+        self.look = look
+        self.mood = mood
+        self.vitality = vitality
+    }
+}
+
+public enum ArenaSide: Hashable, Sendable { case left, right }
+
+/// One attack to act out: the attacker jumps on the other slime, which bursts into goo.
+public struct ArenaAttack: Hashable, Identifiable, Sendable {
+    public let id: String
+    public var attacker: ArenaSide
+    public var isKnockout: Bool
+    public init(id: String, attacker: ArenaSide, isKnockout: Bool) {
+        self.id = id
+        self.attacker = attacker
+        self.isKnockout = isKnockout
+    }
+}
+
+/// Both slimes face to face. Setting a new `attack` plays it once: `onImpact` fires on the frame
+/// of contact (update health then), `onFinished` when the attacker is back in place.
+///
+/// Attacks set while another plays wait their turn. If the view goes away mid-attack, the
+/// callbacks still owed are delivered right then, so health never gets stuck on a missed frame.
+public struct SlimeArenaView: View {
+    private let left: ArenaFighter, right: ArenaFighter, attack: ArenaAttack?
+    private let onImpact: (ArenaAttack) -> Void, onFinished: (ArenaAttack) -> Void
+
+    @State private var simulation = ArenaSimulation()
+    @State private var isVisible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    public init(
+        left: ArenaFighter, right: ArenaFighter, attack: ArenaAttack?,
+        onImpact: @escaping (ArenaAttack) -> Void = { _ in }, onFinished: @escaping (ArenaAttack) -> Void = { _ in }
+    ) {
+        self.left = left; self.right = right; self.attack = attack
+        self.onImpact = onImpact; self.onFinished = onFinished
+    }
+
+    public var body: some View {
+        TimelineView(.animation(paused: !isVisible || scenePhase != .active)) { timeline in
+            let frame = simulation.tick(to: timeline.date, left: left, right: right, attack: attack, isCalm: reduceMotion)
+            Canvas { context, size in frame.scene.draw(in: context, size: size) }
+                // Callbacks may change the caller's state, which isn't allowed while rendering.
+                .onChange(of: frame.eventCount, initial: true) { deliver(simulation.takeEvents()) }
+        }
+        .onAppear { isVisible = true }
+        .onDisappear {
+            isVisible = false
+            deliver(simulation.flush())
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Arena. \(left.look.spoken(mood: left.mood, vitality: left.vitality)) contra \(right.look.spoken(mood: right.mood, vitality: right.vitality))")
+        .accessibilityAddTraits(.isImage)
+    }
+
+    private func deliver(_ events: [ArenaEvent]) {
+        for event in events {
+            switch event {
+            case .impact(let attack): onImpact(attack)
+            case .finished(let attack): onFinished(attack)
+            }
+        }
+    }
+}
+
+/// Keeps the scene alive between frames. Not observable, for the same reason as `SlimeSimulation`.
+final class ArenaSimulation {
+    private var scene: ArenaScene?
+    private var clock = FrameClock()
+    private var pending: [ArenaEvent] = []
+    private var eventCount = 0
+
+    func tick(
+        to date: Date, left: ArenaFighter, right: ArenaFighter, attack: ArenaAttack?, isCalm: Bool
+    ) -> (scene: ArenaScene, eventCount: Int) {
+        var current = scene.take() ?? ArenaScene(left: left, right: right)
+        current.isCalm = isCalm
+        current.update(left: left, right: right, attack: attack)
+        let events = current.advance(by: clock.elapsed(until: date))
+        pending += events
+        eventCount += events.count
+        scene = current
+        return (current, eventCount)
+    }
+
+    func takeEvents() -> [ArenaEvent] {
+        defer { pending = [] }
+        return pending
+    }
+
+    func flush() -> [ArenaEvent] { takeEvents() + (scene?.flush() ?? []) }
+}
