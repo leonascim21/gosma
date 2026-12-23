@@ -35,10 +35,9 @@ struct SlimeTones: Sendable {
         (self.glow, self.ink, self.cheek) = (glow, ink, cheek)
         bodyGradient = Gradient(stops: [
             .init(color: light.color, location: 0),
-            .init(color: light.mixed(with: base, 0.72).color, location: 0.3),
+            .init(color: light.mixed(with: base, 0.6).color, location: 0.28),
             .init(color: base.color, location: 0.55),
-            .init(color: base.mixed(with: deep, 0.8).color, location: 0.88),
-            .init(color: deep.color, location: 1),
+            .init(color: base.mixed(with: deep, 0.65).color, location: 1),
         ])
         gooGradient = Gradient(colors: [light.mixed(with: base, 0.5).color, base.color, base.mixed(with: deep, 0.7).color])
     }

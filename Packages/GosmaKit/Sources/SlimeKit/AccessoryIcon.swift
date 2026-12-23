@@ -30,7 +30,7 @@ public struct AccessoryIcon: View {
         let frame = BodyFrame.resting
         switch item {
         case .hat(let hat):
-            let art = HatArt(hat, frame: frame, physics: HatPhysics(), time: 0)
+            let art = HatArt(hat, frame: frame, physics: HatPhysics(), tones: nil, time: 0)
             art.drawBehind(in: context)
             art.drawFront(in: context)
         case .eyewear(let eyewear):
@@ -38,7 +38,7 @@ public struct AccessoryIcon: View {
         case .neckwear(let neckwear):
             // Fitted to a slimmer neck, so the pendant doesn't end up tiny in a small cell.
             let slim = BodyFrame(outline: frame.outline.map { $0 * Vec(0.55, 1) })
-            NeckwearArt(neckwear, frame: slim).draw(in: context, clippedTo: nil)
+            NeckwearArt(neckwear, frame: slim, tones: nil).draw(in: context, on: nil)
         }
     }
 

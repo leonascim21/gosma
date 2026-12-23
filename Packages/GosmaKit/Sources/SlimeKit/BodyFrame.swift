@@ -59,6 +59,28 @@ struct BodyFrame: Sendable {
         return (edge((half..<rest.count).reversed()), edge(0..<half))
     }
 
+    /// The ring around the body at the height of the resting outline's `restY`.
+    func ring(at restY: Double) -> Ring {
+        let sides = sides(at: restY)
+        return Ring(left: sides.left, right: sides.right)
+    }
+
+    /// Where the head is just wide enough to fill something `halfWidth` across: how far down a hat slides.
+    func seat(halfWidth: Double) -> Ring {
+        let count = outline.count, last = 14
+        func chord(_ i: Int) -> Ring { i == 0 ? Ring(left: headTop, right: headTop) : Ring(left: outline[count - i], right: outline[i]) }
+        var above = chord(0)
+        for i in 1...last {
+            let below = chord(i)
+            if below.half >= halfWidth || i == last {
+                let t = below.half > above.half ? ((halfWidth - above.half) / (below.half - above.half)).clamped(to: 0...1) : 1
+                return Ring(left: mix(above.left, below.left, t), right: mix(above.right, below.right, t))
+            }
+            above = below
+        }
+        return above
+    }
+
     var bounds: (min: Vec, max: Vec) {
         var low = outline[0], high = outline[0]
         for point in outline {

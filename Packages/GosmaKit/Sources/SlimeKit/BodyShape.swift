@@ -7,11 +7,11 @@ struct BodyShape: Sendable {
 
     let points: [Vec]
 
-    /// Plump gumdrop with a head slightly off-centre and a lopsided, melted skirt.
+    /// Plump gumdrop melting into a soft, even skirt. As plain as a drop: the shading does the rest.
     static let gumdrop = BodyShape(through: [
-        Vec(-1, -100), Vec(25, -96), Vec(46, -83), Vec(59, -63), Vec(64, -42), Vec(67, -25), Vec(75, -13), Vec(77, -2),
-        Vec(66, 5), Vec(48, 4), Vec(28, 8), Vec(4, 8), Vec(-16, 5), Vec(-38, 7), Vec(-60, 7),
-        Vec(-76, 4), Vec(-83, -6), Vec(-77, -18), Vec(-68, -30), Vec(-64, -46), Vec(-59, -65), Vec(-46, -84), Vec(-26, -96),
+        Vec(0, -100), Vec(23, -96.5), Vec(43, -84.5), Vec(55, -67), Vec(61, -50), Vec(65, -35), Vec(70, -22), Vec(76.5, -11), Vec(80.5, -2),
+        Vec(76, 5), Vec(62, 7.8), Vec(40, 8), Vec(14, 8), Vec(-14, 8), Vec(-40, 8), Vec(-62, 7.8), Vec(-77, 5),
+        Vec(-81.5, -2), Vec(-77.5, -11), Vec(-71, -22), Vec(-65.5, -35), Vec(-61.5, -50), Vec(-55.5, -67), Vec(-43, -84.5), Vec(-23, -96.5),
     ])
 
     /// What is left of a knocked-out slime.

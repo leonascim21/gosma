@@ -26,7 +26,7 @@ struct Expression: Sendable {
     static func of(_ mood: SlimeMood) -> Expression {
         switch mood {
         case .idle:
-            Expression()
+            Expression(tooth: 0)
         case .happy:
             Expression(eyes: .joy, smile: 1, mouthOpen: 0.62, mouthWidth: 9.5, tongue: 1, tooth: 1, blush: 1)
         case .attacking:

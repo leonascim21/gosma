@@ -33,6 +33,26 @@ extension GraphicsContext {
         inside(path) { $0.stroke(path, with: .color(material.deep.opacity(0.5)), lineWidth: rim * 2) }
     }
 
+    /// Darkens what turns away from us on something wrapped around `ring`, more so away from the light.
+    func roundOff(_ path: Path, around ring: Ring, _ material: Material) {
+        fill(path, with: .linearGradient(Gradient(stops: [
+            .init(color: material.deep.opacity(0.55), location: 0),
+            .init(color: material.deep.opacity(0), location: 0.2),
+            .init(color: material.deep.opacity(0), location: 0.6),
+            .init(color: material.deep.opacity(0.8), location: 1),
+        ]), startPoint: ring.left.point, endPoint: ring.right.point))
+    }
+
+    /// A thick band around the body: lit along its upper side, turning under at the lower one.
+    func fillBand(_ band: Path, _ upper: Ring, _ lower: Ring, _ material: Material) {
+        fill(band, with: .color(material.base.color))
+        inside(band) { context in
+            let lit = zip(upper.front, lower.front).map { a, b in pt(mix(a.x, b.x, 0.22), mix(a.y, b.y, 0.22)) }
+            context.shade(under: Path(lit, closed: false), material.light.opacity(0.9), drop: .zero, width: 13)
+            context.shade(under: Path(lower.front, closed: false), material.deep.opacity(0.8), drop: Vec(0, 1), width: 11)
+        }
+    }
+
     func ball(_ center: CGPoint, _ radius: Double, _ material: Material) {
         let ball = Path(ellipseAt: center, radius, radius)
         fill(ball, with: .radialGradient(

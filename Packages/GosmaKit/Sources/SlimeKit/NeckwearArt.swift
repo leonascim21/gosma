@@ -8,8 +8,14 @@ struct NeckwearArt {
     private let slump: Double
     private let sway: Double
     private let squash: Vec
+    private let frame: BodyFrame
+    private let chin: Double
+    private let tones: SlimeTones?
 
-    init(_ neckwear: SlimeNeckwear, frame: BodyFrame, chin: Double = -30, sway: Double = 0) {
+    init(_ neckwear: SlimeNeckwear, frame: BodyFrame, tones: SlimeTones?, chin: Double = -40, sway: Double = 0) {
+        self.frame = frame
+        self.chin = chin
+        self.tones = tones
         self.neckwear = neckwear
         let sides = frame.sides(at: -26)
         // On a puddle it slides aside instead of covering the mouth.
@@ -24,12 +30,19 @@ struct NeckwearArt {
         self.sway = sway + 0.25 * slump
     }
 
-    func draw(in context: GraphicsContext, clippedTo body: Path?) {
+    /// The ring around the neck at the resting height `restY`, kept off the chin and off the floor.
+    private func neck(_ restY: Double, growth: Double) -> Ring {
+        var ring = frame.ring(at: restY)
+        ring.tip *= frame.stretchY.clamped(to: 0.3...1)
+        return ring.grown(growth)
+    }
+
+    func draw(in context: GraphicsContext, on body: Path?) {
         guard neckwear != .none else { return }
         switch neckwear {
         case .none: break
         case .bowtie: drawBowtie(in: context)
-        case .scarf: drawScarf(in: context)
+        case .scarf: drawScarf(in: context, on: body)
         case .medal:
             wrapped(in: context, by: body) { drawRibbon(in: $0) }
             drawMedal(in: context)
@@ -59,27 +72,79 @@ struct NeckwearArt {
         return path
     }
 
-    private func drawScarf(in context: GraphicsContext) {
-        let wrap = band(16, overhang: 3)
-        context.cloth(wrap, .ruby)
-        context.inside(wrap) { context in
-            for step in stride(from: -0.8, through: 0.8, by: 0.32) {
-                let x = middle.x + step * (right.x - left.x) / 2
-                let y = middle.y + (left.y - middle.y) * step * step
-                context.line(Path([pt(x - 2, y - 12), pt(x + 3, y + 12)], closed: false), Material.cream.light.color, 5)
+    private func drawScarf(in context: GraphicsContext, on body: Path?) {
+        let wool = Material.ruby
+        var upper = neck(-37, growth: 3), lower = neck(-22, growth: 4)
+        // Room for the chin; the cloth slides down rather than covering the mouth.
+        let slide = max(0, chin + 2 - upper.point(.pi / 2).y).clamped(to: 0...10)
+        (upper, lower) = (upper.grown(slide * 0.3, drop: slide), lower.grown(slide * 0.3, drop: slide))
+        let knot = mix(upper.point(1.02), lower.point(1.02), 0.5)
+
+        if let body, let tones {
+            context.inside(body) { context in
+                context.shade(under: Path(lower.front, closed: false), tones.deep.opacity(0.75))
+                context.at(knot.point, angle: -0.1 - sway * 0.6, scale: squash) {
+                    $0.shade(under: tail, tones.deep.opacity(0.6), width: 10)
+                }
             }
-            var shade = Path()
-            shade.move(to: pt(left.x, left.y + 7 * squash.y))
-            shade.addQuadCurve(to: pt(right.x, right.y + 7 * squash.y), control: pt(middle.x, middle.y * 2 - left.y + 7 * squash.y))
-            context.line(shade, Material.ruby.deep.opacity(0.4), 4)
         }
-        context.at(pt(middle.x + 27, middle.y - 1), angle: -0.12 - sway, scale: squash) { context in
-            var tail = Path(roundedRect: CGRect(x: -7, y: 0, width: 14, height: 22), cornerRadius: 3)
-            for x in [-4.6, 0, 4.6] { tail.addPath(Path(roundedRect: CGRect(x: x - 1.6, y: 20, width: 3.2, height: 6), cornerRadius: 1.6)) }
-            context.solid(tail, .ruby)
-            context.fill(Path(CGRect(x: -7, y: 13, width: 14, height: 4.5)), with: .color(Material.cream.light.color))
-            context.solid(Path(ellipseAt: pt(0, -1), 9.5, 8.5), .ruby)
-            context.fill(Path(ellipseAt: pt(-3, -4), 3, 2), with: .color(.white.opacity(0.6)))
+
+        for (angle, length) in [(0.30, 0.82), (-0.1, 1.0)] {
+            context.at(knot.point, angle: angle - sway * 0.6, scale: squash * Vec(1, length)) { drawTail(in: $0) }
+        }
+
+        let wrap = Path(wrapping: upper, lower, bulge: 4)
+        context.fillBand(wrap, upper, lower, wool)
+        context.inside(wrap) { context in
+            for index in 0..<7 {
+                let turn = (Double(index) + 0.35) / 7 * .pi
+                let stripe = [upper.point(turn), upper.point(turn + 0.17), lower.point(turn + 0.27), lower.point(turn + 0.1)]
+                context.fill(Path(stripe.map(\.point)), with: .color(Material.cream.base.color))
+            }
+            // Two soft folds, following the body around.
+            for (height, strength) in [(0.36, 0.35), (0.7, 0.45)] {
+                let fold = Path(zip(upper.front, lower.front).map { a, b in pt(mix(a.x, b.x, height), mix(a.y, b.y, height)) }, closed: false)
+                context.line(fold, wool.deep.opacity(strength), 1.6)
+                context.line(fold.offsetBy(dx: 0, dy: 1.7), .white.opacity(0.22), 1.4)
+            }
+            context.roundOff(wrap, around: lower.grown(4), wool)
+        }
+        context.at(knot.point, angle: -0.25 - sway * 0.3, scale: squash) { context in
+            let bundle = Path(roundedRect: CGRect(x: -8.5, y: -10, width: 17, height: 20), cornerRadius: 8)
+            context.shade(under: bundle, wool.deep.opacity(0.6), drop: Vec(1, 1.5), width: 7)
+            context.fill(bundle, with: .radialGradient(wool.gradient, center: pt(-4, -6), startRadius: 0, endRadius: 21))
+            context.inside(bundle) { context in
+                for x in [-2.5, 3.0] {
+                    var fold = Path()
+                    fold.move(to: pt(x, -11))
+                    fold.addQuadCurve(to: pt(x, 11), control: pt(x + 4, 0))
+                    context.line(fold, wool.deep.opacity(0.4), 1.5)
+                }
+            }
+        }
+    }
+
+    /// One end of the scarf, hanging from the knot at the origin.
+    private var tail: Path {
+        var tail = Path()
+        tail.move(to: pt(-5, 2))
+        tail.addQuadCurve(to: pt(-8, 27), control: pt(-8, 14))
+        tail.addLine(to: pt(8, 27))
+        tail.addQuadCurve(to: pt(5, 2), control: pt(8, 14))
+        tail.closeSubpath()
+        return tail
+    }
+
+    private func drawTail(in context: GraphicsContext) {
+        let wool = Material.ruby
+        for index in 0..<6 {
+            let x = -6.6 + 13.2 * Double(index) / 5
+            context.line(Path([pt(x, 25), pt(x * 1.06, 31)], closed: false), wool.deep.mixed(with: wool.base, 0.35).color, 2.1)
+        }
+        context.fill(tail, Gradient(colors: [wool.deep.color, wool.base.color, wool.base.color]), from: pt(0, 3), to: pt(0, 27))
+        context.inside(tail) { context in
+            context.fill(Path(CGRect(x: -10, y: 16.5, width: 20, height: 5)), with: .color(Material.cream.base.color))
+            context.fill(tail, Gradient(colors: [.white.opacity(0.18), .clear, wool.deep.opacity(0.5)]), from: pt(-8, 0), to: pt(8, 0))
         }
     }
 

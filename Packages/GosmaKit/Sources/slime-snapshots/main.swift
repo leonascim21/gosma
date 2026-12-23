@@ -20,6 +20,21 @@ func sheet(_ name: String, columns: Int, cell: CGSize = CGSize(width: 200, heigh
 try sheet("colors", columns: 4) {
     SlimeColor.allCases.map { Cell($0.rawValue, SlimeStill(look: SlimeLook(color: $0), seconds: 0.2)) }
 }
+/// One accessory up close: at rest, squashed, leaning, in the air, melted, and on every other goo.
+@MainActor
+func study(_ name: String, _ look: @escaping (SlimeColor) -> SlimeLook) throws {
+    guard wanted.contains(name) else { return }
+    try sheet(name, columns: 3, cell: CGSize(width: 360, height: 380)) {
+        let poses: [(SlimeMood, Double, Double)] = [(.idle, 0, 0.2), (.happy, 0.6, 0.15), (.attacking, 1, 0.9), (.hurt, -0.6, 1), (.victorious, 0, 0.52), (.knockedOut, 0, 1.5)]
+        return poses.enumerated().map { index, pose in
+            Cell("\(pose.0)", SlimeStill(look: look(SlimeColor.allCases[(index * 3) % 8]), mood: pose.0, facing: pose.1, seconds: pose.2))
+        }
+    }
+}
+for hat in SlimeHat.allCases { try study("study-\(hat)") { SlimeLook(color: $0, hat: hat) } }
+for item in SlimeEyewear.allCases.dropFirst() { try study("study-\(item)") { SlimeLook(color: $0, eyewear: item) } }
+for item in SlimeNeckwear.allCases.dropFirst() { try study("study-\(item)") { SlimeLook(color: $0, neckwear: item) } }
+
 try sheet("moods", columns: 4) {
     SlimeMood.allCases.enumerated().map { index, mood in
         Cell("\(mood)", SlimeStill(look: SlimeLook(color: SlimeColor.allCases[index]), mood: mood, facing: mood == .attacking ? 1 : 0,

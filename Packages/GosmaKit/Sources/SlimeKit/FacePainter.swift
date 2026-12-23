@@ -5,6 +5,7 @@ import SwiftUI
 struct FacePainter {
     let slime: SlimeCharacter
     let tones: SlimeTones
+    let hat: HatArt
 
     private var expression: Expression { slime.face.expression }
     private var gaze: Vec { slime.face.gaze }
@@ -18,9 +19,9 @@ struct FacePainter {
 
     private var origin: Vec {
         let frame = slime.frame
-        var origin = frame.map(Vec(slime.facing * 9, -58))
-        // On a squashed head the face makes way for the hat.
-        origin.y = max(origin.y, min(frame.headTop.y + hatClearance + max(12, browReach, lensReach) * scale.y, -17))
+        var origin = frame.map(Vec(slime.facing * 9, -55))
+        // The face makes way for the hat.
+        origin.y = max(origin.y, min(hat.brim + max(12, browReach, lensReach) * scale.y, -17))
         return origin
     }
 
@@ -45,17 +46,6 @@ struct FacePainter {
             EyewearArt(slime.look.eyewear, facing: slime.facing).draw(in: context, scale: scale)
             for side in [-1.0, 1.0] { drawBrow(side, in: context) }
             drawSweat(in: context)
-        }
-    }
-
-    /// How far down the forehead the hat reaches.
-    private var hatClearance: Double {
-        switch slime.look.hat {
-        case .beanie: 28
-        case .wizard: 16
-        case .crown, .partyHat: 11
-        case .bow: 17
-        default: 4
         }
     }
 
@@ -112,7 +102,6 @@ struct FacePainter {
             }
             let shine = Vec(-2.6 + gaze.x * 1.3, -4.4 + gaze.y * 1.3)
             context.fill(Path(ellipseAt: shine.point, 3.5, 4.2), with: .color(.white))
-            context.fill(Path(ellipseAt: pt(shine.x + 5.6, shine.y + 8), 1.7, 1.9), with: .color(.white.opacity(0.9)))
         }
     }
 
@@ -159,7 +148,7 @@ struct FacePainter {
     private func drawCheeks(in context: GraphicsContext) {
         for side in [-1.0, 1.0] {
             let center = pt(side * 36 - slime.facing * 1.5, 13)
-            context.glow(tones.cheek.opacity(0.9 * expression.blush), at: center, 9.5, 6, core: 0.35)
+            context.glow(tones.cheek.opacity(0.9 * expression.blush), at: center, 10, 6.2, core: 0.25)
         }
     }
 
