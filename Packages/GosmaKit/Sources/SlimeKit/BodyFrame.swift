@@ -65,6 +65,11 @@ struct BodyFrame: Sendable {
         return Ring(left: sides.left, right: sides.right)
     }
 
+    /// The ring around the body where it is widest.
+    var foot: Ring {
+        Ring(left: outline.min { $0.x < $1.x } ?? .zero, right: outline.max { $0.x < $1.x } ?? .zero)
+    }
+
     /// Where the head is just wide enough to fill something `halfWidth` across: how far down a hat slides.
     func seat(halfWidth: Double) -> Ring {
         let count = outline.count, last = 14

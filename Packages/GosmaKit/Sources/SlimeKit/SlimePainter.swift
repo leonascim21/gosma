@@ -30,7 +30,7 @@ struct SlimePainter {
             drawBody(outline, in: context)
             context.inside(outline) { hat.drawContact(in: $0) }
             let face = FacePainter(slime: slime, tones: tones, hat: hat)
-            NeckwearArt(slime.look.neckwear, frame: frame, tones: tones, chin: face.chin, sway: slime.hat.angle)
+            NeckwearArt(slime.look.neckwear, frame: frame, tones: tones, chin: face.chin, facing: slime.facing, sway: slime.hat.angle)
                 .draw(in: context, on: outline)
             face.draw(in: context)
             hat.drawFront(in: context)
