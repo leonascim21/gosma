@@ -57,8 +57,9 @@ actor SoundPlayer {
     private var music = Music.silent
     private var musicVolume = 1.0
     private var isMusicPlaying = false
-    private var isInterrupted = false
     private var isOthersTurn = false
+    /// The headphones are gone. What was private must not go on out loud.
+    private var isUnplugged = false
     private var lookingAgain: Task<Void, Never>?
     private var room = (volume: 1.0, until: ContinuousClock.now)
     private var makingRoom: Task<Void, Never>?
@@ -74,9 +75,10 @@ actor SoundPlayer {
     /// From now on, until told otherwise.
     nonisolated func play(_ music: Music, volume: Double) {
         onQueue { player in
+            // After a silence it starts afresh: the player came back, or switched it on.
+            if player.music == .silent { player.isUnplugged = false }
             player.music = music
             player.musicVolume = volume
-            player.isInterrupted = false
             player.updateMusic()
         }
     }
@@ -171,7 +173,7 @@ actor SoundPlayer {
     /// Brings what plays in line with what the screen asks for, and with what iOS allows. Safe to call at any time.
     private func updateMusic() {
         lookingAgain?.cancel()
-        guard music != .silent, !isInterrupted else { return hushMusic() }
+        guard music != .silent, !isUnplugged else { return hushMusic() }
         guard let soundtrack else { return loadMusic() }
         if !isMusicPlaying {
             let session = AVAudioSession.sharedInstance()
@@ -241,9 +243,10 @@ actor SoundPlayer {
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             let isBeginning = type == AVAudioSession.InterruptionType.began.rawValue
             self?.onQueue { player in
-                player.isInterrupted = isBeginning
-                player.updateMusic()
-                if isBeginning { player.stop() }
+                guard isBeginning else { return player.updateMusic() }
+                player.stop()
+                // iOS doesn't promise to say when it's over.
+                player.lookAgain(in: .seconds(5))
             }
         }
         // The player started or stopped listening to something of their own.
@@ -253,6 +256,14 @@ actor SoundPlayer {
             self?.onQueue { player in
                 player.isOthersTurn = isBeginning
                 player.updateMusic()
+            }
+        }
+        center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
+            guard reason == .oldDeviceUnavailable || reason == .newDeviceAvailable else { return }
+            self?.onQueue { player in
+                player.isUnplugged = reason == .oldDeviceUnavailable
+                player.lookAgain(in: player.isUnplugged ? .zero : .milliseconds(500))
             }
         }
         // New headphones stop the engine. Other sounds start it again by themselves; the music has to be told. After

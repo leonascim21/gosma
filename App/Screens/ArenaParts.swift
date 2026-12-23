@@ -295,11 +295,9 @@ struct PracticeControls: View {
 
     @ViewBuilder private func buttons(_ rival: String) -> some View {
         let time = match.rules.minutesPerHit.asSpokenScreenTime
-        // An attack is heard right away, unless it has to wait for the one before.
-        let attack: Effect? = match.pendingSteps.isEmpty ? nil : .click
-        TapButton("You", effect: opensPause ? .click : attack, action: scroll)
+        TapButton("You", action: scroll)
             .accessibilityLabel("You just spent \(time) scrolling")
-        TapButton(rival, effect: attack) { model.simulateHit(on: match.side.opponent) }
+        TapButton(rival) { model.simulateHit(on: match.side.opponent) }
             .accessibilityLabel("\(rival) just spent \(time) scrolling")
     }
 

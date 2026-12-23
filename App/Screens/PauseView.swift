@@ -42,8 +42,7 @@ struct PauseView: View {
         } actions: {
             if let failure { Notice(text: failure) }
             if isIn, match.isPractice {
-                // The attack is next, and loud enough.
-                TapButton("Skip \(match.rules.minutesPerHit.asScreenTime)", effect: nil) {
+                TapButton("Skip \(match.rules.minutesPerHit.asScreenTime)") {
                     model.knock = nil
                     model.simulateHit(on: match.side)
                 }

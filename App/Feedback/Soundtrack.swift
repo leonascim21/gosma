@@ -19,12 +19,14 @@ nonisolated final class Soundtrack: @unchecked Sendable {
     private let calmLayer: AVAudioPCMBuffer
     private let duelLayer: AVAudioPCMBuffer?
     /// Only for the audio thread.
-    private var position = 0
+    private var position: Int
 
     init(calm: AVAudioPCMBuffer, duel: AVAudioPCMBuffer?) {
         format = AVAudioFormat(standardFormatWithSampleRate: calm.format.sampleRate, channels: 2)!
         calmLayer = calm
         duelLayer = duel
+        // The last of the 24 bars only leads back to the tune, so the fade-in is over when that begins.
+        position = Int(calm.frameLength) / 24 * 23
     }
 
     func makeNode() -> AVAudioSourceNode {

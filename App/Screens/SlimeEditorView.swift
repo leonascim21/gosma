@@ -49,6 +49,10 @@ struct SlimeEditorView: View {
         .navigationTitle(isFirstSlime ? "" : title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Where the home screen, which comes next, has it too.
+            if isFirstSlime {
+                ToolbarItem(placement: .topBarLeading) { FeedbackMenu() }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 TapButton("Shuffle", systemImage: "shuffle", effect: .shuffle) { look = shuffled() }
             }

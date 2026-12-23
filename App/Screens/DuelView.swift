@@ -169,8 +169,10 @@ struct DuelView: View {
             ToolbarItem(placement: .cancellationAction) {
                 TapButton("Leave practice", systemImage: "xmark", effect: .close) { model.leaveMatch() }
             }
+        }
+        if match.isPractice || result != nil {
             ToolbarItem(placement: .topBarTrailing) { FeedbackMenu() }
-        } else if result == nil {
+        } else {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Options", systemImage: "ellipsis") {
                     Button("Edit slime", systemImage: "paintbrush") {
