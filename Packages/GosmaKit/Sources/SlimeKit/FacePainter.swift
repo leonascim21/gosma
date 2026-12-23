@@ -17,34 +17,59 @@ struct FacePainter {
         Vec(slime.frame.stretchX.clamped(to: 0.4...1.8).squareRoot(), pow(slime.frame.stretchY.clamped(to: 0.2...1.8), 0.45))
     }
 
+    /// Glass and metal undo part of the distortion, so lenses stay lenses.
+    private var relief: Vec { Vec(1, (scale.x / scale.y).clamped(to: 0.8...1.35)) }
+    private var rigid: Vec { scale * relief }
+
     private var origin: Vec {
         let frame = slime.frame
         var origin = frame.map(Vec(slime.facing * 9, -55))
         // The face makes way for the hat.
-        origin.y = max(origin.y, min(hat.brim + max(12, browReach, lensReach) * scale.y, -17))
+        origin.y = max(origin.y, min(hat.brim + max(max(12, browReach) * scale.y, lensReach * rigid.y), -17))
         return origin
     }
 
-    private var browReach: Double { 12 + 7 * expression.brow }
+    private var browReach: Double { 12 + (7 + browRoom * 1.4) * expression.brow }
+    /// Brows rise above whatever covers the eyes.
+    private var browRoom: Double {
+        switch slime.look.eyewear {
+        case .none: 0
+        case .sunglasses: 5
+        default: 8
+        }
+    }
     private var lensReach: Double {
         switch slime.look.eyewear {
-        case .roundGlasses, .monocle, .heartGlasses: 18
+        case .roundGlasses, .monocle, .heartGlasses: 20
+        case .sunglasses, .eyepatch: 16
+        case .none: 0
+        }
+    }
+
+    /// The mouth makes way for the lower rims.
+    private var mouthRoom: Double {
+        switch slime.look.eyewear {
+        case .roundGlasses, .monocle, .heartGlasses: 2.6
         default: 0
         }
     }
 
     /// Where the mouth ends, in slime space.
-    var chin: Double { origin.y + (19 + 9 * expression.mouthOpen) * scale.y }
+    var chin: Double { origin.y + (19 + mouthRoom + 9 * expression.mouthOpen) * scale.y }
 
     func draw(in context: GraphicsContext) {
-        let frame = slime.frame
-        context.at(origin.point, angle: frame.tilt * 0.9, scale: scale) { context in
+        let origin = origin, scale = scale, relief = relief, rigid = rigid, angle = slime.frame.tilt * 0.9
+        let head = HeadFit(outline: slime.frame.outline.map { ($0 - origin).rotated(by: -angle) / rigid }, tones: tones)
+        let eyewear = EyewearArt(slime.look.eyewear, facing: slime.facing, head: head)
+        context.at(origin.point, angle: angle, scale: scale) { context in
             drawCheeks(in: context)
+            context.at(.zero, scale: relief) { eyewear.drawContact(in: $0) }
             let hidden = hiddenEyes
             for side in [-1.0, 1.0] where !hidden.contains(side) { drawEye(side, in: context) }
             drawMouth(in: context)
-            EyewearArt(slime.look.eyewear, facing: slime.facing).draw(in: context, scale: scale)
-            for side in [-1.0, 1.0] { drawBrow(side, in: context) }
+            // The eyepatch strap runs where the open eye's brow would be.
+            for side in slime.look.eyewear == .eyepatch ? [-1.0] : [-1.0, 1.0] { drawBrow(side, in: context) }
+            context.at(.zero, scale: relief) { eyewear.draw(in: $0) }
             drawSweat(in: context)
         }
     }
@@ -134,7 +159,7 @@ struct FacePainter {
     private func drawBrow(_ side: Double, in context: GraphicsContext) {
         guard expression.brow > 0.02 else { return }
         let (center, _) = eyePlacement(side)
-        let origin = center + Vec(gaze.x * 2, -15.5 - expression.browLift + gaze.y * 1.5)
+        let origin = center + Vec(gaze.x * 2, -15.5 - browRoom - expression.browLift + gaze.y * 1.5)
         context.at(origin.point, angle: side * -expression.browSlant) { context in
             var brow = Path()
             brow.move(to: pt(-6.5, 0.8))
@@ -173,7 +198,7 @@ struct FacePainter {
 
     private func drawMouth(in context: GraphicsContext) {
         let width = expression.mouthWidth, open = expression.mouthOpen
-        context.at(pt(gaze.x * 2 + slime.facing, 13 + gaze.y * 1.5)) { context in
+        context.at(pt(gaze.x * 2 + slime.facing, 13 + mouthRoom + gaze.y * 1.5)) { context in
             let corner = -expression.smile * 1.6
             let sag = expression.smile * 5.4
             let ripple = expression.wave * 3.2
