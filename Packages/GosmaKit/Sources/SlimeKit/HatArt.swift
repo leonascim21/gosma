@@ -13,7 +13,7 @@ struct HatArt {
     let tones: SlimeTones?
     let time: Double
     let angle: Double
-    private let offset: Vec
+    let offset: Vec
 
     init(_ hat: SlimeHat, frame: BodyFrame, physics: HatPhysics, tones: SlimeTones?, time: Double) {
         self.hat = hat
@@ -47,7 +47,7 @@ struct HatArt {
         case .beanie: beanieCuff.lower.point(.pi / 2).y
         case .wizard: frame.headTop.y + 16
         case .crown, .partyHat: frame.headTop.y + 11
-        case .bow: frame.headTop.y + 17
+        case .bow: bowBrim
         default: frame.headTop.y + 4
         }
     }
@@ -56,17 +56,23 @@ struct HatArt {
         switch hat {
         case .crown: onHead(context, drawCrownBack)
         case .wizard: onHead(context, drawBrim)
-        case .headphones: onHead(context, drawBand)
+        case .headphones: drawBand(in: context)
+        case .sprout: drawSwelling(in: context)
         default: break
         }
     }
 
     /// The shade a hat casts on the goo below it. `context` is clipped to the body.
     func drawContact(in context: GraphicsContext) {
-        guard let tones, contact > 0 else { return }
+        guard let tones else { return }
         let shade = tones.deep.opacity(0.75 * contact)
+        // Pinned or clamped on, these never leave the goo.
+        let pressed = tones.deep.opacity(0.75)
         switch hat {
         case .beanie: worn(context) { $0.shade(under: Path(beanieCuff.lower.front, closed: false), shade) }
+        case .bow: shadeBow(pressed, in: context)
+        case .halo: drawHaloLight(tones, in: context)
+        case .headphones: shadeHeadphones(pressed, in: context)
         default: break
         }
     }
@@ -74,14 +80,14 @@ struct HatArt {
     func drawFront(in context: GraphicsContext) {
         switch hat {
         case .none: break
-        case .sprout: onHead(context, drawSprout)
+        case .sprout: drawSprout(in: context)
         case .crown: onHead(context, drawCrown)
         case .partyHat: onHead(context, drawPartyHat)
         case .beanie: worn(context, drawBeanie)
         case .wizard: onHead(context, drawWizard)
-        case .bow: onHead(context, drawBow)
+        case .bow: drawBow(in: context)
         case .halo: onHead(context, drawHalo)
-        case .headphones: onHead(context, drawCups)
+        case .headphones: drawCups(in: context)
         }
     }
 }

@@ -71,6 +71,18 @@ extension Path {
         closeSubpath()
     }
 
+    /// Catmull-Rom through every point, open.
+    init(smoothly points: [Vec]) {
+        self.init()
+        guard let first = points.first else { return }
+        move(to: first.point)
+        for i in points.indices.dropFirst() {
+            let start = points[i - 1], end = points[i]
+            let previous = points[max(i - 2, 0)], next = points[min(i + 1, points.count - 1)]
+            addCurve(to: end.point, control1: (start + (end - previous) / 6).point, control2: (end - (next - start) / 6).point)
+        }
+    }
+
     init(ellipseAt center: CGPoint, _ rx: Double, _ ry: Double) {
         self.init(ellipseIn: CGRect(x: center.x - rx, y: center.y - ry, width: rx * 2, height: ry * 2))
     }
