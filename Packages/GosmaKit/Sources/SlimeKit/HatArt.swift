@@ -63,28 +63,26 @@ struct HatArt {
         }
     }
 
-    /// Goo climbs over whatever is pressed into it: repaints the body below the hat's hem.
-    func drawMeniscus(in context: GraphicsContext, repaint: (GraphicsContext) -> Void) {
+    /// The hat pressed into the goo, which climbs over its hem: cut out of the hat, so the body and
+    /// face already painted show through and nothing is painted twice.
+    func drawSunk(in context: GraphicsContext) {
         let hem: (half: Double, y: Double, sag: Double)? = switch hat {
         case .crown: (24, 3.5, 6)
         case .partyHat: (21, 3, 6)
         case .sprout: (7, 0.5, 3)
         default: nil
         }
-        guard let hem, !isAirborne else { return }
-        context.at(frame.headTop.point, angle: frame.headAngle * 0.8) { context in
-            var region = Path()
-            region.move(to: pt(-hem.half, hem.y))
-            region.addQuadCurve(to: pt(hem.half, hem.y), control: pt(0, hem.y + hem.sag * 2))
-            let edge = region
-            region.addQuadCurve(to: pt(-hem.half, hem.y), control: pt(0, hem.y + hem.sag * 5))
-            context.inside(region) { context in
-                context.at(.zero, angle: -frame.headAngle * 0.8) { context in
-                    context.at(pt(-frame.headTop.x, -frame.headTop.y), repaint)
-                }
-            }
-            context.line(edge.trimmedPath(from: 0.1, to: 0.55), .white.opacity(0.8), 1.5)
-        }
+        guard let hem, !isAirborne else { return drawFront(in: context) }
+        let head = CGAffineTransform(translationX: frame.headTop.x, y: frame.headTop.y).rotated(by: frame.headAngle * 0.8)
+        var edge = Path()
+        edge.move(to: pt(-hem.half, hem.y))
+        edge.addQuadCurve(to: pt(hem.half, hem.y), control: pt(0, hem.y + hem.sag * 2))
+        var goo = edge
+        goo.addQuadCurve(to: pt(-hem.half, hem.y), control: pt(0, hem.y + hem.sag * 5))
+        var clipped = context
+        clipped.clip(to: goo.applying(head), options: .inverse)
+        drawFront(in: clipped)
+        context.line(edge.trimmedPath(from: 0.1, to: 0.55).applying(head), .white.opacity(0.8), 1.5)
     }
 
     // MARK: Sprout

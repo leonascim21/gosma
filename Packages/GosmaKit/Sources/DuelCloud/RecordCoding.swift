@@ -40,13 +40,29 @@ enum RecordCoding {
         record[payloadKey] = try JSONEncoder().encode(fighter)
     }
 
+    /// An empty record in the guest's seat: the host took the invite back.
+    static func cancelledSeat(code: String) -> CKRecord {
+        CKRecord(recordType: fighterType, recordID: fighterID(code, .guest))
+    }
+    static func isCancelled(_ seat: CKRecord) -> Bool { seat[payloadKey] == nil }
+
     // MARK: Reading
+
+    static let maxPayload = 64 * 1024
+    /// Any date a real phone could write; beyond it, formatting a duration traps.
+    static let plausible = Date(timeIntervalSince1970: 1_700_000_000)...Date(timeIntervalSince1970: 7_000_000_000)
+    static func plausible(_ date: Date) -> Date { min(max(date, plausible.lowerBound), plausible.upperBound) }
+
+    static func rules(from duel: CKRecord, code: String) throws(DuelServiceError) -> DuelRules {
+        guard let payload: DuelPayload = payload(of: duel) else { throw .unknown("Malformed duel \(code)") }
+        return payload.rules.clamped
+    }
 
     static func duel(code: String, duel: CKRecord, host: CKRecord, guest: CKRecord?) throws(DuelServiceError) -> Duel {
         guard let payload: DuelPayload = payload(of: duel) else { throw .unknown("Malformed duel \(code)") }
         let rules = payload.rules.clamped
         return Duel(
-            id: code, rules: rules, createdAt: payload.createdAt,
+            id: code, rules: rules, createdAt: plausible(payload.createdAt),
             host: try fighter(from: host, rules: rules),
             guest: try guest.map { record throws(DuelServiceError) in try fighter(from: record, rules: rules) }
         )
@@ -61,15 +77,15 @@ enum RecordCoding {
             .filter { $0.id.count <= maxHitIDLength && seen.insert($0.id).inserted }
             .sorted { ($0.date, $0.id) < ($1.date, $1.id) }
             .prefix(maxHits)
-            .map { Hit(id: $0.id, date: $0.date, damage: min(max($0.damage, 1), rules.maxHealth)) }
+            .map { Hit(id: $0.id, date: plausible($0.date), damage: min(max($0.damage, 1), rules.maxHealth)) }
         return Fighter(
             id: payload.id, name: cleanName(payload.name), look: payload.look,
-            hits: hits, isTracking: payload.isTracking, forfeitedAt: payload.forfeitedAt
+            hits: hits, isTracking: payload.isTracking, forfeitedAt: payload.forfeitedAt.map(plausible)
         )
     }
 
     private static func payload<T: Decodable>(of record: CKRecord) -> T? {
-        (record[payloadKey] as? Data).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+        (record[payloadKey] as? Data).flatMap { $0.count > maxPayload ? nil : $0 }.flatMap { try? JSONDecoder().decode(T.self, from: $0) }
     }
 
     static func cleanName(_ name: String) -> String {

@@ -9,7 +9,10 @@ struct RootView: View {
         @Bindable var model = model
         ZStack {
             Color.white.ignoresSafeArea()
-            screen.transition(.opacity)
+            screen
+                // Behind a sheet nobody sees the slimes move, or a hit being acted out.
+                .environment(\.scenePhase, model.sheet == nil ? scenePhase : .inactive)
+                .transition(.opacity)
         }
         .animation(.settle, value: model.match?.duel.id)
         .animation(.settle, value: model.match?.rival == nil)

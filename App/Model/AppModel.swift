@@ -92,11 +92,12 @@ final class AppModel {
             try await service.cancel(code: match.duel.id)
         } catch .notFound {
             // Already gone, which is what was asked for.
+        } catch .alreadyTaken {
+            await sync() // The rival accepted in the meantime: the duel is on.
+            return
         } catch {
-            // The rival may have accepted in the meantime: then the duel is on.
-            await sync()
-            if self.match?.rival != nil { return }
-            throw error
+            // Offline or signed out. Leave now; whoever still accepts finds a host who gave up.
+            saved.match?.updateMe { $0.forfeitedAt = .now }
         }
         replaceMatch(with: nil)
     }

@@ -42,6 +42,9 @@ public struct CloudKitDuelService: DuelService {
             try await requireAccount()
             for _ in 0..<Self.maxAttempts {
                 let code = makeCode()
+                let seat = RecordCoding.fighterID(code, .guest)
+                // A seat that is taken before the duel exists: squatted, or left over from a cancelled one.
+                guard try await retrying({ try await store.records(for: [seat]) }).isEmpty else { continue }
                 let hostRecord = try RecordCoding.newFighter(host, code: code, side: .host)
                 let duelRecord = try RecordCoding.newDuel(code: code, rules: rules, createdAt: .now)
                 do {
@@ -90,7 +93,7 @@ public struct CloudKitDuelService: DuelService {
             for _ in 0..<Self.maxAttempts {
                 let seats = try await records(code: code)
                 guard let record = side == .host ? seats.host : seats.guest else { throw DuelServiceError.notFound }
-                let published = try seats.decoded()[side]!
+                let published = try RecordCoding.fighter(from: record, rules: seats.rules())
                 var merged = fighter
                 merged.merge(published.hits)
                 merged.hits = merged.hitsInOrder // The order `published` comes in, so equal means equal.
@@ -112,9 +115,15 @@ public struct CloudKitDuelService: DuelService {
         try await mappingErrors {
             try await requireAccount()
             let code = try normalized(code)
-            let guestID = RecordCoding.fighterID(code, .guest)
-            let guest = try await retrying { try await store.records(for: [guestID])[guestID] }
-            if guest != nil { throw DuelServiceError.alreadyTaken }
+            // Sitting down ourselves is what cancels: CloudKit lets exactly one phone create that record.
+            let seat = RecordCoding.cancelledSeat(code: code)
+            do {
+                try await save(seat)
+            } catch let error as CKError where error.code == .serverRecordChanged {
+                let taken = try await retrying { try await store.records(for: [seat.recordID])[seat.recordID] }
+                guard let taken else { throw DuelServiceError.offline }
+                guard try await store.isMine(taken) else { throw DuelServiceError.alreadyTaken }
+            }
             // The duel goes first: without it the code is dead, even if the second delete fails.
             for id in [RecordCoding.duelID(code), RecordCoding.fighterID(code, .host)] {
                 do {
@@ -134,6 +143,8 @@ public struct CloudKitDuelService: DuelService {
         let host: CKRecord
         var guest: CKRecord?
 
+        func rules() throws(DuelServiceError) -> DuelRules { try RecordCoding.rules(from: duel, code: code) }
+
         func decoded() throws(DuelServiceError) -> Duel {
             try RecordCoding.duel(code: code, duel: duel, host: host, guest: guest)
         }
@@ -145,6 +156,7 @@ public struct CloudKitDuelService: DuelService {
         let guestID = RecordCoding.fighterID(code, .guest)
         let found = try await retrying { try await store.records(for: [duelID, hostID, guestID]) }
         guard let duel = found[duelID], let host = found[hostID] else { throw DuelServiceError.notFound }
+        if let guest = found[guestID], RecordCoding.isCancelled(guest) { throw DuelServiceError.notFound }
         return Seats(code: code, duel: duel, host: host, guest: found[guestID])
     }
 

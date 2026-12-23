@@ -13,7 +13,7 @@ struct WaitingView: View {
 
     private var code: String { match.duel.id }
     private var invitation: String {
-        "I’m challenging you to a slime duel on Gosma. Whoever can’t stay off their apps ends up a puddle.\n\nGet the app, tap “Enter a code,” and type \(code).\n\nAlready have Gosma? \(InviteCode.link(for: code).absoluteString)"
+        "I’m challenging you to a slime duel on Gosma. Whoever can’t stay off their apps ends up a puddle.\n\nGet the app, tap “Enter a code,” and type \(InviteCode.spaced(code)).\n\nAlready have Gosma? \(InviteCode.link(for: code).absoluteString)"
     }
 
     var body: some View {
@@ -24,9 +24,9 @@ struct WaitingView: View {
                     SlimeView(look: match.me.look)
                         .frame(height: 220)
                         .accessibilityHidden(true)
-                    Text(code)
+                    Text(InviteCode.spaced(code))
                         .font(.system(size: codeSize, weight: .heavy, design: .rounded))
-                        .tracking(4)
+                        .tracking(2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)
                         .foregroundStyle(.ink)
@@ -60,7 +60,7 @@ struct WaitingView: View {
                         Button("Cancel invite", role: .destructive) { Task { await cancel() } }
                         Button("Keep waiting", role: .cancel) {}
                     } message: {
-                        Text("Code \(code) will stop working.")
+                        Text("Code \(InviteCode.spaced(code)) will stop working.")
                     }
             }
             .background(.white)

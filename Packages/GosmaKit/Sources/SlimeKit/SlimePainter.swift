@@ -25,17 +25,13 @@ struct SlimePainter {
             let outline = Path(smoothlyClosing: frame.outline)
             let hat = HatArt(slime.look.hat, frame: frame, physics: slime.hat, time: slime.time)
             hat.drawBehind(in: context)
-            func drawGoo(in context: GraphicsContext) {
-                drawBody(outline, in: context)
-                hat.drawContact(in: context, on: outline, tones: tones)
-            }
-            drawGoo(in: context)
+            drawBody(outline, in: context)
+            hat.drawContact(in: context, on: outline, tones: tones)
             if slime.look.hat == .none { drawCurl(in: context) }
             let face = FacePainter(slime: slime, tones: tones)
             NeckwearArt(slime.look.neckwear, frame: frame, chin: face.chin, sway: slime.hat.angle).draw(in: context, clippedTo: outline)
             face.draw(in: context)
-            hat.drawFront(in: context)
-            hat.drawMeniscus(in: context, repaint: drawGoo)
+            hat.drawSunk(in: context)
         }
     }
 
