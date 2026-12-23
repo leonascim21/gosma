@@ -66,9 +66,9 @@ public struct AccessoryIcon: View {
         case .eyewear(.monocle): CGRect(x: 0, y: -23, width: 60, height: 58)
         case .eyewear(.eyepatch): CGRect(x: -48, y: -36, width: 92, height: 56)
         case .eyewear: CGRect(x: -54, y: -26, width: 108, height: 50)
-        case .neckwear(.bowtie): CGRect(x: -41, y: -54, width: 82, height: 44)
+        case .neckwear(.bowtie): CGRect(x: -41, y: -52, width: 82, height: 44)
         case .neckwear(.scarf): CGRect(x: -48, y: -62, width: 96, height: 80)
-        case .neckwear(.medal): CGRect(x: -41, y: -64, width: 82, height: 76)
+        case .neckwear(.medal): CGRect(x: -41, y: -63, width: 82, height: 76)
         case .neckwear(.bell): CGRect(x: -43, y: -52, width: 86, height: 50)
         case .hat(.headphones): CGRect(x: -72, y: -117, width: 144, height: 90)
         }

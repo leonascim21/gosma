@@ -5,12 +5,12 @@ extension NeckwearArt {
     private var gold: Material { .gold }
 
     func drawBell(in context: GraphicsContext, on body: Path?) {
-        let radius = 10.5, drop = Vec(0, radius + 1.5), size = mix(1, 0.82, melt)
+        let radius = 10.5, drop = Vec(0, radius + mix(3.5, 1, melt)), size = hangingSize
         // It swings from the collar, and rolls onto its side beside a puddle.
         let turn = mix(sway * 1.1 + frame.tilt * 0.5, -1.45, melt)
         let band = band(at: -41, thickness: 8, growth: 1.6)
-        var hook = band.point(front, 0.7)
-        hook.y = min(hook.y, floor + melt - (drop.rotated(by: turn).y + radius) * size)
+        var hook = band.point(front, 0.5)
+        hook.y = min(hook.y, floor + mix(-1.5, 1.5, melt) - (drop.rotated(by: turn).y + radius) * size)
 
         onGoo(context, body) { context, tones in
             context.shade(under: band.line(1), tones.deep.opacity(0.7), drop: Vec(1, 2.5), width: 10)
@@ -20,11 +20,8 @@ extension NeckwearArt {
         }
         let center = (hook + drop.rotated(by: turn) * size).point
         drawCollar(band, .ruby, under: Path(ellipseAt: center, radius * size, radius * size), in: context)
-        context.at(hook.point, angle: turn, scale: Vec(size, size)) { context in
-            context.stroke(Path(ellipseAt: .zero, 3.2, 3.2), with: .linearGradient(
-                gold.gradient, startPoint: pt(-3, -3), endPoint: pt(3, 4)), lineWidth: 2)
-            context.at(drop.point) { drawBall(radius, light: Vec(-3.6, -4.8).rotated(by: -turn), in: $0) }
-        }
+        context.at(center, angle: turn, scale: Vec(size, size)) { drawBall(radius, light: Vec(-3.6, -4.8).rotated(by: -turn), in: $0) }
+        drawLoop(around: band, at: front, in: context)
     }
 
     private func drawBall(_ radius: Double, light: Vec, in context: GraphicsContext) {

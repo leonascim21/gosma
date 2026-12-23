@@ -6,16 +6,16 @@ extension NeckwearArt {
     private var ribbon: Material { .ocean }
 
     func drawMedal(in context: GraphicsContext, on body: Path?) {
-        let radius = 11.0, drop = Vec(0, radius + 2.5)
+        let radius = 11.0, drop = Vec(0, radius + mix(3.6, 1.2, melt))
         // Tipped over onto the floor beside a puddle, seen flatter.
-        let turn = mix(sway * 0.6 + frame.tilt * 0.5, -1.35, melt), scale = Vec(1, mix(1, 0.62, melt)) * mix(1, 0.92, melt)
+        let turn = mix(sway * 0.6 + frame.tilt * 0.5, -1.35, melt), scale = Vec(1, mix(1, 0.62, melt)) * hangingSize
         // Only the point of the V hangs near the mouth, so the rest may stay up.
-        var band = band(at: -48.5, thickness: 7.5, growth: 0.9, gap: mix(-14, 3, melt))
+        var band = band(at: -48.5, thickness: 7.5, growth: 0.9, gap: -14)
         band.front = front
         // It hangs low, and its weight pulls the ribbon into a V.
         let reach = ((drop.rotated(by: turn).y + radius + 2) * scale.y), lowest = floor + mix(-1.5, 2, melt) - reach
-        band.pull = max(min(lowest - band.point(front, 0.7).y, 24), (chin + 1.5 - band.point(front, 0).y) * (1 - melt), 0)
-        var hook = band.point(front, 0.7)
+        band.pull = max(min(lowest - band.point(front, 0.5).y, 24), (chin + 3 - band.point(front, 0).y) * (1 - melt), 0)
+        var hook = band.point(front, 0.5)
         hook.y = min(hook.y, lowest)
 
         onGoo(context, body) { context, tones in
@@ -27,12 +27,9 @@ extension NeckwearArt {
         if tones == nil { drawInside(of: band, ribbon, in: context) }
         drawRibbon(band, in: context)
         context.at(hook.point, scale: scale) { context in
-            context.at(.zero, angle: turn) { context in
-                context.stroke(Path(ellipseAt: pt(0, 1), 3.4, 3.4), with: .linearGradient(
-                    gold.gradient, startPoint: pt(-3, -3), endPoint: pt(3, 4)), lineWidth: 2)
-            }
             context.at(drop.rotated(by: turn).point) { drawDisc(radius, turn: turn, in: $0) }
         }
+        drawLoop(around: band, at: front, in: context)
     }
 
     private func drawRibbon(_ band: Band, in context: GraphicsContext) {
