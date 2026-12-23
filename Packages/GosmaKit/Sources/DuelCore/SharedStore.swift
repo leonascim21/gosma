@@ -1,9 +1,10 @@
 import Foundation
 
-/// Files in the App Group. The app writes the config and the extension writes the hits, so they
-/// don't race. The one exception: the extension replaces the config to recover from false marks.
+/// Files in the App Group, shared by the app and its extensions.
 public struct SharedStore: Sendable {
     public static let appGroup = "group.com.leonascim.gosma"
+    /// A picture of the player's slime for the block screen, which can't draw.
+    public static let portraitFile = "portrait.png"
 
     private let directory: URL
 
@@ -16,34 +17,41 @@ public struct SharedStore: Sendable {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup).map(SharedStore.init)
     }
 
-    // MARK: Written by the app
+    // MARK: The timer
 
-    public func saveConfig(_ config: MonitorConfig) throws { try write(config, to: "monitor.json") }
-    public func loadConfig() -> MonitorConfig? { read("monitor.json") }
-    public func clearConfig() { try? FileManager.default.removeItem(at: url("monitor.json")) }
+    public func timer() -> DamageTimer? { read("timer.json") }
+    public func save(_ timer: DamageTimer) throws { try locked { try write(timer, to: "timer.json") } }
+    public func clearTimer() { try? locked { try FileManager.default.removeItem(at: url("timer.json")) } }
 
-    // MARK: Written by the monitor extension
+    /// Changes the timer while no other process can. Nil when there is no timer.
+    public func updateTimer<R>(_ change: (inout DamageTimer) throws -> R) throws -> R? {
+        try locked {
+            guard var timer = timer() else { return nil }
+            let before = timer
+            let result = try change(&timer)
+            if timer != before { try write(timer, to: "timer.json") }
+            return result
+        }
+    }
+
+    // MARK: Hits
 
     public func hits(duelID: String) -> [Hit] { (try? loadHits(duelID)) ?? [] }
 
-    /// Stores the hits for a usage mark and returns the new ones.
-    @discardableResult
-    public func recordHits(reaching index: Int, at now: Date = .now) throws -> [Hit] {
-        guard let config = loadConfig() else { return [] }
-        let existing = try loadHits(config.duelID)
-        let new = HitRecorder.newHits(reaching: index, at: now, config: config, existing: existing)
-        if !new.isEmpty {
-            let files = Self.hitsFiles(config.duelID)
-            try write(existing + new, to: files[0])
-            try? write(existing + new, to: files[1])
+    /// Counts a mark and, when it is a hit, stores it before the timer moves on. The timer comes back as it was left.
+    public func reach(_ mark: Int, passID: String, at now: Date = .now) throws -> (reaction: DamageTimer.Reaction, timer: DamageTimer)? {
+        try updateTimer { timer in
+            let reaction = timer.reach(mark, passID: passID, at: now)
+            if case .hit(let hit) = reaction { try add(hit, duelID: timer.duelID) }
+            return (reaction, timer)
         }
-        return new
     }
 
-    /// See `HitRecorder.isFalseMark`. An unreadable hits file is no proof of anything.
-    public func isFalseMark(_ index: Int, at now: Date = .now) -> Bool {
-        guard let config = loadConfig(), let existing = try? loadHits(config.duelID) else { return false }
-        return HitRecorder.isFalseMark(index, at: now, config: config, existing: existing)
+    private func add(_ hit: Hit, duelID: String) throws {
+        let hits = try loadHits(duelID) + [hit]
+        let files = Self.hitsFiles(duelID)
+        try write(hits, to: files[0])
+        try? write(hits, to: files[1])
     }
 
     /// The second is a spare: a damaged file must not give health back.
@@ -63,6 +71,44 @@ public struct SharedStore: Sendable {
         return []
     }
 
+    // MARK: Knocks
+
+    /// Someone asked to be let in on the block screen, which can only pass a note to the app.
+    public struct Knock: Codable, Hashable, Sendable {
+        public let date: Date
+        /// The app they tapped, as an opaque Screen Time token. Nil for a website or a whole category.
+        public let app: Data?
+
+        public init(date: Date = .now, app: Data? = nil) {
+            self.date = date
+            self.app = app
+        }
+    }
+
+    /// An old knock is forgotten: whoever knocked has moved on.
+    static let knockLifetime: TimeInterval = 5 * 60
+
+    public func leaveKnock(_ knock: Knock) throws { try write(knock, to: "knock.json") }
+
+    /// Reads the note and throws it away.
+    public func takeKnock(at now: Date = .now) -> Knock? {
+        let knock: Knock? = read("knock.json")
+        try? FileManager.default.removeItem(at: url("knock.json"))
+        guard let knock, abs(now.timeIntervalSince(knock.date)) < Self.knockLifetime else { return nil }
+        return knock
+    }
+
+    // MARK: The slime
+
+    /// How the player's slime looks, for whoever draws it outside the app.
+    public var look: SlimeLook { read("look.json") ?? SlimeLook() }
+    public func save(_ look: SlimeLook) throws { try write(look, to: "look.json") }
+
+    // MARK: Anything else the app and its extensions pass around
+
+    public func saveFile(_ data: Data, as name: String) throws { try data.write(to: url(name), options: .atomic) }
+    public func file(_ name: String) -> Data? { try? Data(contentsOf: url(name)) }
+
     // MARK: -
 
     private func url(_ name: String) -> URL { directory.appending(path: name) }
@@ -74,5 +120,16 @@ public struct SharedStore: Sendable {
 
     private func write(_ value: some Encodable, to name: String) throws {
         try JSONEncoder().encode(value).write(to: url(name), options: .atomic)
+    }
+
+    /// Keeps the app and the extensions from changing the timer at the same moment. Only ever held for
+    /// a read and a write: iOS kills an app that is suspended while holding a lock on a shared file.
+    private func locked<R>(_ body: () throws -> R) throws -> R {
+        let file = open(url("timer.lock").path, O_CREAT | O_RDWR, 0o644)
+        guard file >= 0 else { throw CocoaError(.fileWriteNoPermission) }
+        defer { close(file) }
+        guard flock(file, LOCK_EX) == 0 else { throw CocoaError(.fileLocking) }
+        defer { flock(file, LOCK_UN) }
+        return try body()
     }
 }
