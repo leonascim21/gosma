@@ -34,21 +34,22 @@ extension AppModel {
     private func syncOnce() async {
         do {
             collectHits()
-            try await emptyOutbox()
-            guard let match, !match.isPractice else { return }
-            try await publishChanges()
-            let remote = try await service.fetch(code: match.duel.id)
-            // The player may have left this duel while we were waiting.
-            guard self.match?.duel.id == match.duel.id else { return }
-            saved.match?.adopt(remote)
-            updateTracking()
-            try await publishChanges()
-            syncFailure = nil
+            if let match, !match.isPractice {
+                let remote = try await service.fetch(code: match.duel.id)
+                // The player may have left this duel while we were waiting.
+                if self.match?.duel.id == match.duel.id {
+                    saved.match?.adopt(remote)
+                    updateTracking()
+                    try await publishChanges()
+                }
+                syncFailure = nil
+            }
         } catch {
             guard !Task.isCancelled else { return }
             syncFailure = error.logged()
             updateTracking()
         }
+        await emptyOutbox()
     }
 
     private func collectHits() {
@@ -78,6 +79,8 @@ extension AppModel {
             saved.match?.updateMe { $0.isTracking = isTracking }
         case .finished:
             screenTime.stopMonitoring()
+            // Also tells the rival that no hit of mine is still on its way.
+            saved.match?.updateMe { $0.isTracking = false }
         }
     }
 
@@ -88,12 +91,15 @@ extension AppModel {
         if self.match?.duel.id == match.duel.id { saved.match?.published = me }
     }
 
-    private func emptyOutbox() async throws(DuelServiceError) {
-        while let parcel = saved.outbox.first {
-            do {
+    /// Last, and never failing: old news must not hold up the duel being played.
+    private func emptyOutbox() async {
+        for parcel in saved.outbox {
+            do throws(DuelServiceError) {
                 try await service.publish(parcel.fighter, side: parcel.side, code: parcel.code)
             } catch .notFound {
                 // That duel no longer exists, so there is nobody left to tell.
+            } catch {
+                continue
             }
             saved.outbox.removeAll { $0 == parcel }
         }

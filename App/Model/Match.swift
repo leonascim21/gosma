@@ -25,11 +25,15 @@ struct Match: Codable, Hashable {
     /// Takes the server's version without ever losing a hit this phone already knows about.
     mutating func adopt(_ remote: Duel) {
         var merged = remote
+        // Agreed on when the duel started; the host's phone could still rewrite them.
+        merged.rules = duel.rules
+        merged.createdAt = duel.createdAt
         for owner in Side.allCases {
             guard let local = duel[owner] else { continue }
             var fighter = owner == side ? local : remote[owner] ?? local
+            fighter.hits = local.hits
             fighter.merge(remote[owner]?.hits ?? [])
-            fighter.merge(local.hits)
+            fighter.forfeitedAt = [local.forfeitedAt, fighter.forfeitedAt].compactMap(\.self).min()
             merged[owner] = fighter
         }
         duel = merged
@@ -64,6 +68,13 @@ extension Match {
         case side: .won
         default: .lost
         }
+    }
+
+    /// Whoever falls first loses, so a loss can still turn into a win: the rival's phone may hold an
+    /// earlier knockout it hasn't sent. It stops counting once it knows the duel is over.
+    var couldStillWin: Bool {
+        guard result == .lost, !isPractice, me.forfeitedAt == nil, let rival else { return false }
+        return rival.knockoutDate(under: rules) == nil && rival.isTracking
     }
 
     func minutesSpent(by side: Side) -> Int {

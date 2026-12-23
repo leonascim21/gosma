@@ -3,7 +3,7 @@ import DuelCore
 import Foundation
 
 /// `-screen <name>` opens straight at a screen with sample data. Nothing is saved.
-/// Names: onboarding, home, setup, waiting, join, invite, practice, arena, arena-hit, knockout, result, loss, editor.
+/// Names: onboarding, home, setup, waiting, join, invite, practice, arena, arena-hit, knockout, result, loss, loss-open, editor.
 /// `-rivalJoins YES` with `waiting` makes the rival accept a few seconds later.
 extension AppModel {
     static func sampleFromArguments() -> AppModel? {
@@ -11,7 +11,7 @@ extension AppModel {
         let me = Profile(name: "Leo", look: SlimeLook(color: .grape, hat: .crown))
         let rules = DuelRules()
         let service = SampleDuelService(
-            duel: Duel(id: "GSM234", rules: rules, createdAt: .now - 26 * 3600, host: .mia),
+            duel: Duel(id: "GSM23456", rules: rules, createdAt: .now - 26 * 3600, host: .mia),
             rivalJoins: UserDefaults.standard.bool(forKey: "rivalJoins")
         )
 
@@ -29,7 +29,7 @@ extension AppModel {
             host.hits = .sample("leo", count: mine, damage: rules.damagePerHit, hoursAgo: 1.4)
             var guest = Fighter.mia
             guest.hits = .sample("mia", count: theirs, damage: rules.damagePerHit, hoursAgo: 0.4)
-            let duel = Duel(id: "GSM234", rules: rules, createdAt: .now - 26 * 3600, host: host, guest: guest)
+            let duel = Duel(id: "GSM23456", rules: rules, createdAt: .now - 26 * 3600, host: host, guest: guest)
             let seen = Set((host.hits + guest.hits).map(\.id)).subtracting(unseen)
             return Match(duel: duel, side: .host, seenHitIDs: seen, published: host)
         }
@@ -42,17 +42,20 @@ extension AppModel {
         case "waiting":
             let host = me.fighter()
             return model(Match(
-                duel: Duel(id: "GSM234", rules: rules, createdAt: .now, host: host),
+                duel: Duel(id: "GSM23456", rules: rules, createdAt: .now, host: host),
                 side: .host, published: host
             ))
         case "join": return model(sheet: .join(code: ""))
-        case "invite": return model(sheet: .join(code: "GSM234"))
+        case "invite": return model(sheet: .join(code: "GSM23456"))
         case "practice": return model(.practice(for: me))
         case "arena": return model(duel(mine: 3, theirs: 5))
         case "arena-hit": return model(duel(mine: 3, theirs: 5, unseen: ["leo-1", "mia-1"]))
         case "knockout": return model(duel(mine: 6, theirs: 10, unseen: ["mia-1"]))
         case "result": return model(duel(mine: 6, theirs: 10))
         case "loss": return model(duel(mine: 10, theirs: 6))
+        case "loss-open":
+            // Mia's phone hasn't said it is done counting, so the result could still turn around.
+            return model(duel(mine: 10, theirs: 9))
         case "editor": return model(sheet: .editor)
         default: return nil
         }
