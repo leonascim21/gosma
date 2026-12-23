@@ -34,7 +34,7 @@ public struct AccessoryIcon: View {
             art.drawBehind(in: context)
             art.drawFront(in: context)
         case .eyewear(let eyewear):
-            EyewearArt(eyewear, facing: 0).draw(in: context)
+            EyewearArt(eyewear, facing: 0, head: .alone).draw(in: context)
         case .neckwear(let neckwear):
             // Fitted to a slimmer neck, so the pendant doesn't end up tiny in a small cell.
             let slim = BodyFrame(outline: frame.outline.map { $0 * Vec(0.55, 1) })
@@ -62,8 +62,9 @@ public struct AccessoryIcon: View {
         case .hat(.bow): CGRect(x: -22, y: -132, width: 78, height: 62)
         case .hat(.halo): CGRect(x: -40, y: -152, width: 80, height: 54)
         case .hat(.headphones): CGRect(x: -80, y: -118, width: 160, height: 86)
-        case .eyewear(.monocle): CGRect(x: 0, y: -22, width: 50, height: 58)
-        case .eyewear: CGRect(x: -52, y: -24, width: 104, height: 48)
+        case .eyewear(.monocle): CGRect(x: 1, y: -25, width: 58, height: 62)
+        case .eyewear(.eyepatch): CGRect(x: -48, y: -36, width: 92, height: 56)
+        case .eyewear: CGRect(x: -54, y: -26, width: 108, height: 50)
         case .neckwear(.bowtie): CGRect(x: -30, y: -36, width: 60, height: 38)
         case .neckwear(.scarf): CGRect(x: -50, y: -46, width: 100, height: 66)
         case .neckwear: CGRect(x: -48, y: -42, width: 96, height: 52)
