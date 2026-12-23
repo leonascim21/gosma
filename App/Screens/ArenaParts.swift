@@ -106,17 +106,20 @@ struct ArenaLog: View {
         VStack(alignment: .leading, spacing: 16) {
             if !match.isPractice {
                 TrackingNotice(match: match)
-                if match.me.isTracking { AlertsOffer() }
+                if match.me.isTracking { SetupOffer() }
                 if let failure = model.syncFailure {
                     Notice(text: failure.syncMessage) {
                         TextLink("Try again") { Task { await model.sync() } }
                     }
                 }
             }
-            Text(match.rules.price)
-                .accessibilityLabel(match.rules.spokenPrice)
-                .font(.label)
-                .foregroundStyle(.ink)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(match.rules.price)
+                    .accessibilityLabel(match.rules.spokenPrice)
+                    .font(.label)
+                    .foregroundStyle(.ink)
+                if !match.isPractice { TimerStatus() }
+            }
             TimelineView(.everyMinute) { timeline in
                 VStack(spacing: 0) {
                     if entries.isEmpty {
@@ -176,7 +179,7 @@ private struct TrackingNotice: View {
                     AccessProblem { Task { await reactivate() } }
                 } else {
                     Notice(text: model.trackingFailure?.errorDescription ?? "Your minutes aren’t being counted.") {
-                        TextLink(model.screenTime.selectionCount == 0 ? "Choose apps" : "Turn on") { Task { await reactivate() } }
+                        TextLink(model.screenTime.selectionProblem != nil ? "Choose apps" : "Turn on") { Task { await reactivate() } }
                     }
                 }
             }
@@ -191,7 +194,7 @@ private struct TrackingNotice: View {
     }
 
     private func reactivate() async {
-        if model.screenTime.selectionCount == 0 {
+        if model.screenTime.selectionProblem != nil {
             await picking.start(model.screenTime)
         } else if await picking.confirmAccess(model.screenTime) {
             await model.sync()
@@ -199,9 +202,32 @@ private struct TrackingNotice: View {
     }
 }
 
-/// Offers a heads-up for each hit, and only then lets iOS ask.
-private struct AlertsOffer: View {
+/// Where this player's own timer stands, and the way in or out.
+private struct TimerStatus: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TimelineView(.everyMinute) { timeline in
+            if let timer = model.screenTime.timer {
+                let left = timer.minutesLeft(at: timeline.date)
+                if timer.isIn {
+                    Notice(text: "You’re in. Next hit in \(left) min.") {
+                        TextLink("I’m out") { Task { await model.screenTime.leave() } }
+                    }
+                } else {
+                    Notice(text: timer.refillsAt(from: timeline.date).map { "\(left) min left. Full again at \($0.asClock)." } ?? "Your apps are blocked.") {
+                        TextLink("Go in") { model.knock = .init() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Offers what makes the duel work better, one thing at a time: alerts first, and only then lets iOS ask.
+private struct SetupOffer: View {
     @State private var isUndecided = false
+    @AppStorage("declinedShortcuts") private var hasDeclinedShortcuts = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -213,6 +239,13 @@ private struct AlertsOffer: View {
                             _ = await model.screenTime.requestNotifications()
                             isUndecided = false
                         }
+                    }
+                }
+            } else if !hasDeclinedShortcuts, !model.screenTime.hasRun(.opened) {
+                Notice(text: "Have Gosma step in by itself, with Shortcuts.") {
+                    HStack(spacing: 16) {
+                        TextLink("Set up") { model.sheet = .shortcuts }
+                        TextLink("No thanks") { hasDeclinedShortcuts = true }
                     }
                 }
             }

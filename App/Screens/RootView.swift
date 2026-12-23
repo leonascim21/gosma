@@ -11,16 +11,31 @@ struct RootView: View {
             Color.white.ignoresSafeArea()
             screen
                 // Behind a sheet nobody sees the slimes move, or a hit being acted out.
-                .environment(\.scenePhase, model.sheet == nil ? scenePhase : .inactive)
+                .environment(\.scenePhase, model.sheet == nil && model.knock == nil ? scenePhase : .inactive)
                 .transition(.opacity)
+                .accessibilityHidden(model.knock != nil)
+            if let knock = model.knock, let match = model.match {
+                PauseView(match: match, knock: knock)
+                    .id(knock)
+                    .transition(.opacity)
+            }
         }
         .animation(.settle, value: model.match?.duel.id)
         .animation(.settle, value: model.match?.rival == nil)
         .animation(.settle, value: model.profile == nil)
+        .animation(.settle, value: model.knock)
         .sheet(item: $model.sheet, content: sheet)
         .onOpenURL { model.open($0) }
         .task(id: scenePhase) {
-            if scenePhase == .active { await model.stayInSync() }
+            switch scenePhase {
+            case .active:
+                model.answerDoor()
+                await model.stayInSync()
+            case .background:
+                model.knock = nil // They went in, or gave up.
+            default:
+                break
+            }
         }
     }
 
@@ -48,6 +63,8 @@ struct RootView: View {
             DuelSetupView(rules: rules)
         case .join(let code):
             JoinView(code: code)
+        case .shortcuts:
+            ShortcutsGuideView()
         case .editor:
             NavigationStack {
                 SlimeEditorView(title: "Your slime", actionTitle: "Save", profile: model.profile) { name, look in

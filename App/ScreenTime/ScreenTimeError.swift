@@ -4,6 +4,7 @@ import Foundation
 
 nonisolated enum ScreenTimeError: LocalizedError, Hashable {
     case nothingSelected
+    case tooManySelected
     case permissionNeeded
     case permissionCanceled
     case passcodeMissing
@@ -16,6 +17,7 @@ nonisolated enum ScreenTimeError: LocalizedError, Hashable {
     var errorDescription: String? {
         switch self {
         case .nothingSelected: "Choose at least one app, category, or website that costs health."
+        case .tooManySelected: "iOS can only block 50 apps one by one. Choose whole categories instead."
         case .permissionNeeded: "Gosma needs Screen Time to count your minutes. Allow it in Settings > Screen Time."
         case .permissionCanceled: "Gosma can’t count your minutes without Screen Time."
         case .passcodeMissing: "Set a passcode on this iPhone to use Screen Time."

@@ -6,6 +6,7 @@ enum AppSheet: Identifiable, Hashable {
     case setup(DuelRules)
     case join(code: String)
     case editor
+    case shortcuts
 
     var id: Self { self }
 }
@@ -16,6 +17,9 @@ final class AppModel {
         didSet { if saved != oldValue { store?.save(saved) } }
     }
     var sheet: AppSheet?
+
+    /// Someone at the door of a chosen app, waiting for the pause screen.
+    var knock: SharedStore.Knock?
 
     /// Why the last sync didn't go through. Nothing is lost: the next one picks up from here.
     var syncFailure: DuelServiceError?
@@ -50,6 +54,7 @@ final class AppModel {
         profile.name = name
         profile.look = look
         saved.profile = profile
+        screenTime.share(look)
         if let match, match.result == nil {
             saved.match?.updateMe { $0.name = name; $0.look = look }
             Task { await sync() }
@@ -104,6 +109,7 @@ final class AppModel {
 
     func forfeit() {
         saved.match?.updateMe { $0.forfeitedAt = .now }
+        screenTime.stopMonitoring() // Their apps are theirs again, whatever the network does.
         Task { await sync() }
     }
 
@@ -124,6 +130,15 @@ final class AppModel {
         trackingFailure = nil
         sheet = nil
         saved.match = next
+    }
+
+    // MARK: The pause
+
+    /// Runs when the app comes to the front. Whoever knocked gets an answer before anything else.
+    func answerDoor() {
+        guard isBusy, screenTime.timer != nil, let knock = screenTime.takeKnock() else { return }
+        sheet = nil
+        self.knock = knock
     }
 
     // MARK: Practice

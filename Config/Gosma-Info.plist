@@ -7,5 +7,6 @@
 	</dict></array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.leonascim.gosma.refresh</string></array>
 	<key>UIBackgroundModes</key><array><string>fetch</string></array>
+	<key>NSSupportsLiveActivities</key><true/>
 	<key>UIUserInterfaceStyle</key><string>Light</string>
 </dict></plist>

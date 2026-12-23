@@ -1,10 +1,11 @@
 import Combine
-import DeviceActivity
 import DuelCore
 import FamilyControls
 import Foundation
 import Observation
 import OSLog
+import SlimeKit
+import SwiftUI
 import UserNotifications
 
 /// Everything the UI needs from Screen Time.
@@ -18,25 +19,36 @@ final class ScreenTimeController {
     /// The apps that cost health. Tokens are opaque and only valid on this phone.
     /// Changing it doesn't affect a duel already being watched.
     var selection: FamilyActivitySelection {
-        didSet { defaults.set(try? JSONEncoder().encode(selection), forKey: Self.selectionKey) }
+        didSet { defaults.set(try? JSONEncoder().encode(selection), forKey: Gate.selectionKey) }
     }
     var selectionCount: Int {
         selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count
     }
 
-    private static let selectionKey = "selection"
+    /// Why the chosen apps can't be used for a duel, if they can't.
+    var selectionProblem: ScreenTimeError? {
+        // An event without tokens would count every app on the phone.
+        if selectionCount == 0 { return .nothingSelected }
+        let counts = [selection.applicationTokens.count, selection.categoryTokens.count, selection.webDomainTokens.count]
+        return counts.contains { $0 > Gate.mostTokens } ? .tooManySelected : nil
+    }
+
     private static let approvedKey = "screenTimeApproved"
 
-    @ObservationIgnored private let store = SharedStore.appGroupStore()
+    /// The countdown to this player's next hit, as of the last look. Nil when no duel is being counted.
+    private(set) var timer: DamageTimer?
+
+    @ObservationIgnored private let gate: Gate?
     @ObservationIgnored private let defaults = UserDefaults(suiteName: SharedStore.appGroup) ?? .standard
-    @ObservationIgnored private let activities = DeviceActivityCenter()
     @ObservationIgnored private var statusUpdates: AnyCancellable?
     @ObservationIgnored private var pendingRequest: Task<Bool, Never>?
     @ObservationIgnored private var sawApproval = false
     @ObservationIgnored private let log = Logger(subsystem: "com.leonascim.gosma", category: "ScreenTime")
 
-    init() {
-        selection = defaults.data(forKey: Self.selectionKey)
+    init(gate: Gate? = Gate()) {
+        self.gate = gate
+        timer = gate?.store.timer()
+        selection = defaults.data(forKey: Gate.selectionKey)
             .flatMap { try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0) } ?? FamilyActivitySelection()
         // iOS reports "not determined" on every launch until it has checked, so trust the last answer meanwhile.
         access = defaults.bool(forKey: Self.approvedKey) ? .approved : .notDetermined
@@ -104,69 +116,91 @@ final class ScreenTimeController {
         defaults.set(access == .approved, forKey: Self.approvedKey)
     }
 
-    // MARK: Monitoring
+    // MARK: The duel
 
-    /// True while iOS is watching for this duel and access is still granted.
+    /// True while the chosen apps are blocked or counted for this duel and access is still granted.
     func isMonitoring(duelID: String) -> Bool {
-        guard access == .approved, let config = store?.loadConfig(), config.duelID == duelID else { return false }
-        return activities.activities.contains(DeviceActivityName(config.sessionID))
+        access == .approved && selectionProblem == nil && gate?.store.timer()?.duelID == duelID
     }
 
-    /// Starts watching. Does nothing if this duel is already being watched, because a restart zeroes iOS's count.
+    /// Blocks the chosen apps until the player asks to be let in. Calling it again only puts things back in order.
     /// Throws `ScreenTimeError`.
     func startMonitoring(duelID: String, rules: DuelRules) throws {
         guard access == .approved else { throw ScreenTimeError.permissionNeeded }
-        guard !isMonitoring(duelID: duelID) else { return }
-        // An event without tokens would count every app on the phone.
-        guard selectionCount > 0 else { throw ScreenTimeError.nothingSelected }
-        guard let store else { throw ScreenTimeError.unavailable }
-
-        let previous = store.loadConfig()
-        let config = MonitorConfig(duelID: duelID, startedAt: .now, rules: rules)
-        let activity = DeviceActivityName(config.sessionID)
-        do {
-            // The extension can be called the moment monitoring starts, so its config must be there first.
-            try store.saveConfig(config)
-            try activities.startMonitoring(activity, during: Self.everyDay, events: events(for: config))
-        } catch {
-            log.error("Monitoring failed to start: \(error)")
-            if let previous { try? store.saveConfig(previous) } else { store.clearConfig() }
-            let failure = ScreenTimeError(monitoring: error)
-            if failure == .permissionNeeded { remember(.notDetermined) }
-            throw failure
-        }
-        activities.stopMonitoring(activities.activities.filter { $0 != activity })
+        if let selectionProblem { throw selectionProblem }
+        guard let gate else { throw ScreenTimeError.unavailable }
+        do { try gate.begin(duelID: duelID, rules: rules) } catch { throw ScreenTimeError.couldNotStart }
+        timer = gate.store.timer()
     }
 
     func stopMonitoring() {
-        activities.stopMonitoring()
-        store?.clearConfig()
+        gate?.end()
+        timer = nil
+        Task { await Countdown.end() }
+    }
+
+    /// Catches up with what happened outside the app.
+    func refresh() async {
+        guard let gate else { return }
+        gate.settle(isApp: true)
+        timer = gate.store.timer()
+        if let timer, timer.pass != nil {
+            // It runs by the clock while we're away, minutes outside the apps included.
+            await Countdown.run(for: timer, look: gate.store.look, isCorrection: true)
+        } else {
+            await Countdown.end()
+        }
     }
 
     /// Hits the extension recorded for this duel.
-    func recordedHits(duelID: String) -> [Hit] { store?.hits(duelID: duelID) ?? [] }
+    func recordedHits(duelID: String) -> [Hit] { gate?.store.hits(duelID: duelID) ?? [] }
 
-    private static let everyDay = DeviceActivitySchedule(
-        intervalStart: DateComponents(hour: 0, minute: 0),
-        intervalEnd: DateComponents(hour: 23, minute: 59),
-        repeats: true
-    )
+    // MARK: Going in and out
 
-    /// Contract with DuelMonitor: the activity is named after the session, each event after its mark's index.
-    private func events(for config: MonitorConfig) -> [DeviceActivityEvent.Name: DeviceActivityEvent] {
-        let events = config.dailyThresholds.map { index in
-            let minutes = index * config.rules.minutesPerHit
-            return (
-                DeviceActivityEvent.Name(String(index)),
-                DeviceActivityEvent(
-                    applications: selection.applicationTokens,
-                    categories: selection.categoryTokens,
-                    webDomains: selection.webDomainTokens,
-                    threshold: DateComponents(hour: minutes / 60, minute: minutes % 60),
-                    includesPastActivity: false // Minutes spent before the duel are free.
-                )
-            )
+    /// Someone asked to be let in, on the block screen or through Shortcuts, just now.
+    func takeKnock() -> SharedStore.Knock? { gate?.store.takeKnock() }
+
+    /// Opens the chosen apps and starts the countdown. Throws `ScreenTimeError`.
+    func letIn(look: SlimeLook) async throws {
+        if let gate {
+            do {
+                try gate.letIn()
+            } catch {
+                log.error("Couldn't start counting: \(error)")
+                throw ScreenTimeError(monitoring: error)
+            }
+            timer = gate.store.timer()
+        } else {
+            timer?.openPass(at: .now) // Sample screens.
         }
-        return Dictionary(uniqueKeysWithValues: events)
+        if let timer { await Countdown.run(for: timer, look: look) }
+    }
+
+    /// - wentIn: false if the player turned around at the door.
+    func leave(wentIn: Bool = true) async {
+        gate?.leave(wentIn: wentIn)
+        timer?.leave(at: .now, wentIn: wentIn)
+        await Countdown.end()
+    }
+
+    /// Lets the block screen and the countdown show this slime.
+    func share(_ look: SlimeLook) {
+        guard let store = gate?.store else { return }
+        try? store.save(look)
+        let renderer = ImageRenderer(content: SlimePortrait(look: look, mood: .worried).frame(width: 180, height: 190))
+        renderer.scale = 2
+        if let picture = renderer.uiImage?.pngData() { try? store.saveFile(picture, as: SharedStore.portraitFile) }
+    }
+
+    func hasRun(_ automation: Automation) -> Bool { gate.flatMap { automation.lastRun(in: $0.store) } != nil }
+}
+
+#if DEBUG
+extension ScreenTimeController {
+    static func sample(_ timer: DamageTimer) -> ScreenTimeController {
+        let controller = ScreenTimeController(gate: nil)
+        controller.timer = timer
+        return controller
     }
 }
+#endif
