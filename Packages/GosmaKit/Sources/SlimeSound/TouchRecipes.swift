@@ -47,6 +47,27 @@ extension Recipe {
         }
     }
 
+    /// The buttons. Heard all day, so each is one small dry bubble and nothing else to notice.
+    static let buttons = [
+        button("click-1", pitch: 560, rise: 0.55, seconds: 0.055, level: -25),
+        button("click-2", pitch: 610, rise: 0.45, seconds: 0.052, level: -25),
+        button("click-3", pitch: 515, rise: 0.65, seconds: 0.058, level: -25),
+        button("tick", pitch: 800, rise: 0.35, seconds: 0.04, level: -28),
+        button("close", pitch: 520, rise: -0.75, seconds: 0.07, level: -25),
+    ]
+
+    private static func button(_ name: String, pitch: Double, rise: Double, seconds: Double, level: Double) -> Recipe {
+        Recipe(name, seconds: seconds, level: level) {
+            var chance = Chance(UInt64(pitch)), track = Track(seconds: seconds)
+            track.add(.bubble(pitch, rise: rise, thickness: 1.7, attack: 0.003))
+            // The finger on the skin.
+            track.add(.squelch(0.02, chance: &chance, resonances: 2, resonance: 2) { _ in pitch * 1.6 } level: {
+                swell($0, attack: 0.003, decay: 0.004)
+            }, gain: 0.5)
+            return track
+        }
+    }
+
     static let editor = [
         Recipe("dress", seconds: 0.13, level: -21) {
             var chance = Chance(30), track = Track(seconds: 0.13)

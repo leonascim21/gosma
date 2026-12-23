@@ -19,7 +19,7 @@ public struct Recipe: Sendable {
         self.mix = mix
     }
 
-    public static let all = pokes + snaps + attack + splats + motifs + editor
+    public static let all = pokes + snaps + attack + splats + motifs + editor + buttons
 
     /// The finished sound, between -1 and 1 at 44.1 kHz.
     public func render() -> [Double] {
