@@ -167,20 +167,34 @@ struct DuelView: View {
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
         if isPracticing {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Leave practice", systemImage: "xmark") { model.leaveMatch() }
+                TapButton("Leave practice", systemImage: "xmark", effect: .close) { model.leaveMatch() }
             }
+        }
+        if match.isPractice || result != nil {
             ToolbarItem(placement: .topBarTrailing) { FeedbackMenu() }
-        } else if result == nil {
+        } else {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Options", systemImage: "ellipsis") {
-                    Button("Edit slime", systemImage: "paintbrush") { model.sheet = .editor }
-                    Button("Set up Shortcuts", systemImage: "square.2.layers.3d") { model.sheet = .shortcuts }
+                    Button("Edit slime", systemImage: "paintbrush") {
+                        feedback.play(.click)
+                        model.sheet = .editor
+                    }
+                    Button("Set up Shortcuts", systemImage: "square.2.layers.3d") {
+                        feedback.play(.click)
+                        model.sheet = .shortcuts
+                    }
                     Section { FeedbackSwitches() }
-                    Button("Give up", systemImage: "flag", role: .destructive) { isConfirmingForfeit = true }
+                    Button("Give up", systemImage: "flag", role: .destructive) {
+                        feedback.play(.click)
+                        isConfirmingForfeit = true
+                    }
                 }
                 .confirmationDialog("Give up this duel?", isPresented: $isConfirmingForfeit, titleVisibility: .visible) {
-                    Button("Give up", role: .destructive) { model.forfeit() }
-                    Button("Keep dueling", role: .cancel) {}
+                    Button("Give up", role: .destructive) {
+                        feedback.play(.click)
+                        model.forfeit()
+                    }
+                    Button("Keep dueling", role: .cancel) { feedback.play(.close) }
                 } message: {
                     Text("\(match.rival?.name ?? "Your rival") wins, and you can’t undo it.")
                 }

@@ -5,19 +5,21 @@ struct FeedbackMenu: View {
     @Environment(Feedback.self) private var feedback
 
     var body: some View {
-        Menu("Sound and haptics", systemImage: feedback.isSoundOn ? "speaker.wave.2" : "speaker.slash") {
+        let isSilent = !feedback.isMusicOn && !feedback.isSoundOn
+        Menu("Music, sound and haptics", systemImage: isSilent ? "speaker.slash" : "speaker.wave.2") {
             FeedbackSwitches()
         }
     }
 }
 
-/// Both switches, for any menu.
+/// All the switches, for any menu.
 struct FeedbackSwitches: View {
     @Environment(Feedback.self) private var feedback
 
     var body: some View {
         @Bindable var feedback = feedback
-        Toggle("Sound", systemImage: "speaker.wave.2", isOn: $feedback.isSoundOn)
+        Toggle("Music", systemImage: "music.note", isOn: $feedback.isMusicOn)
+        Toggle("Sound effects", systemImage: "speaker.wave.2", isOn: $feedback.isSoundOn)
         Toggle("Haptics", systemImage: "hand.tap", isOn: $feedback.areHapticsOn)
     }
 }

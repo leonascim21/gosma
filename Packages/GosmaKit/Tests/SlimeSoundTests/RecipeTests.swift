@@ -13,6 +13,7 @@ struct RecipeTests {
         "plop": 0.18...0.25,
         "start": 0.5...0.7, "win": 0.9...1.4, "loss": 0.9...1.4, "draw": 0.9...1.4,
         "dress": 0.1...0.15, "dye": 0.18...0.23, "shuffle": 0.3...0.4, "cheer": 0.3...0.4,
+        "click-1": 0.04...0.07, "click-2": 0.04...0.07, "click-3": 0.04...0.07, "tick": 0.03...0.05, "close": 0.05...0.08,
     ]
 
     private static let rendered = Dictionary(uniqueKeysWithValues: Recipe.all.map { ($0.name, $0.render()) })
@@ -41,6 +42,12 @@ struct RecipeTests {
         // The onset may be brisk; the end must be silent.
         #expect(jump(samples.prefix(edge)) < 0.05)
         #expect(jump(samples.suffix(edge)) < 0.001)
+    }
+
+    @Test(arguments: ["click-1", "click-2", "click-3", "tick", "close"]) func `a button answers at once and stays under a poke`(name: String) throws {
+        let samples = try samples(name), peak = try #require(samples.map(abs).max())
+        #expect(samples.prefix(Int(0.005 * Track.rate)).contains { abs($0) > peak / 2 })
+        #expect(try peak < #require(self.samples("poke-1").map(abs).max()))
     }
 
     /// The splat starts while the thump still rings, and the plop lands among the droplets.

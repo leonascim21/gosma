@@ -10,7 +10,7 @@ Open `Gosma.xcodeproj` in Xcode 27, choose an iOS 26 simulator, and run. **Pract
 
 | Where | What |
 | --- | --- |
-| `App/` | SwiftUI screens, duel state and sync, sound and haptics |
+| `App/` | SwiftUI screens, duel state and sync, music, sound and haptics |
 | `MonitorExtension/` | Woken by Screen Time at each minute of use, records the hits |
 | `ShieldConfigExtension/`, `ShieldActionExtension/` | The screen over a blocked app, and its buttons |
 | `Widgets/` | The countdown on the Lock Screen and in the Dynamic Island |
@@ -20,4 +20,4 @@ Open `Gosma.xcodeproj` in Xcode 27, choose an iOS 26 simulator, and run. **Pract
 | `Packages/GosmaKit/slime-sounds` | The sounds, made in code |
 | `Packages/GosmaKit/DuelCloud` | Duels in the CloudKit public database |
 
-Run the tests with `swift test` in `Packages/GosmaKit`. From there too, `swift run slime-sounds ../../App/Resources/Sounds` renders the sounds again.
+Run the tests with `swift test` in `Packages/GosmaKit`. From there too, `swift run slime-sounds ../../App/Resources/Sounds` renders the sounds and the music again.

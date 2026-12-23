@@ -127,6 +127,11 @@ nonisolated extension Haptic {
 
     static let cheer = Haptic(taps: [Tap(intensity: 0.4, sharpness: 0.5), Tap(at: 0.11, intensity: 0.65, sharpness: 0.5)])
 
+    /// Buttons are pressed all the time, so they are only just there.
+    static let click = Haptic(taps: [Tap(intensity: 0.35, sharpness: 0.4)])
+    static let tick = Haptic(taps: [Tap(intensity: 0.25, sharpness: 0.6)])
+    static let close = Haptic(taps: [Tap(intensity: 0.3, sharpness: 0.2)])
+
     /// As long as the slime on the pause screen takes to breathe in and out, and barely there.
     static let breath = Haptic(rumble: Rumble(sharpness: 0.05, points: [
         (0, 0), (0.7, 0.08), (1.4, 0.22), (2, 0.28), (2.9, 0.16), (3.7, 0.05), (4.5, 0),

@@ -52,15 +52,21 @@ struct WaitingView: View {
                 notice
                 ShareLink(item: invitation, preview: SharePreview("Invite to a Gosma duel")) { Text("Send invite") }
                     .buttonStyle(.primary)
-                Button(hasCopied ? "Copied" : "Copy code", action: copy)
+                    // The system's own button, so listen in.
+                    .simultaneousGesture(TapGesture().onEnded { feedback.play(.click) })
+                // No tap of its own: the one that says it worked is enough.
+                TapButton(hasCopied ? "Copied" : "Copy code", effect: Effect(sound: .click), action: copy)
                     .buttonStyle(.secondary)
                     .sensoryFeedback(.success, trigger: hasCopied) { _, copied in copied && feedback.areHapticsOn }
-                Button("Cancel invite") { isConfirmingCancel = true }
+                TapButton("Cancel invite", effect: .close) { isConfirmingCancel = true }
                     .buttonStyle(.quiet)
                     .disabled(isCancelling)
                     .confirmationDialog("Cancel this invite?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
-                        Button("Cancel invite", role: .destructive) { Task { await cancel() } }
-                        Button("Keep waiting", role: .cancel) {}
+                        Button("Cancel invite", role: .destructive) {
+                            feedback.play(.close)
+                            Task { await cancel() }
+                        }
+                        Button("Keep waiting", role: .cancel) { feedback.play(.close) }
                     } message: {
                         Text("Code \(InviteCode.spaced(code)) will stop working.")
                     }

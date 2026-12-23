@@ -42,7 +42,7 @@ struct JoinView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    TapButton("Close", systemImage: "xmark", effect: .close) { dismiss() }
                 }
             }
         }
@@ -67,7 +67,7 @@ struct JoinView: View {
             .padding(.horizontal, Space.margin)
             .padding(.vertical, 16)
         } actions: {
-            Button("See invite") { Task { await look() } }
+            TapButton("See invite") { Task { await look() } }
                 .buttonStyle(.primary(isBusy: isBusy))
                 .disabled(isBusy || code.count < InviteCode.length)
         }
@@ -99,7 +99,7 @@ struct JoinView: View {
         } actions: {
             if let problem { Notice(text: problem) }
             if isStillInviting, !isOwnInvite {
-                Button("Cancel mine and see theirs") { Task { await swapInvites() } }
+                TapButton("Cancel mine and see theirs") { Task { await swapInvites() } }
                     .buttonStyle(.primary(isBusy: isBusy))
                     .disabled(isBusy)
             }
@@ -247,7 +247,7 @@ private struct InviteDetails: View {
             .padding(.vertical, 16)
         } actions: {
             if let failure { Notice(text: failure.message) }
-            Button(hasApps ? "Accept duel" : "Choose apps") {
+            TapButton(hasApps ? "Accept duel" : "Choose apps") {
                 if hasApps, !hasAgreedToShare { isAskingToShare = true; return }
                 Task { await hasApps ? accept() : picking.start(model.screenTime) }
             }

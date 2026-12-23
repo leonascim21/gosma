@@ -86,15 +86,17 @@ extension Notice where Action == EmptyView {
 
 struct TextLink: View {
     let title: String
+    let effect: Effect
     let action: () -> Void
 
-    init(_ title: String, action: @escaping () -> Void) {
+    init(_ title: String, effect: Effect = .click, action: @escaping () -> Void) {
         self.title = title
+        self.effect = effect
         self.action = action
     }
 
     var body: some View {
-        Button(action: action) {
+        TapButton(effect: effect, action: action) {
             Text(title).underline().frame(minHeight: 44)
         }
     }

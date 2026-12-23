@@ -49,16 +49,17 @@ struct SlimeEditorView: View {
         .navigationTitle(isFirstSlime ? "" : title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Where the home screen, which comes next, has it too.
+            if isFirstSlime {
+                ToolbarItem(placement: .topBarLeading) { FeedbackMenu() }
+            }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Shuffle", systemImage: "shuffle") {
-                    look = shuffled()
-                    feedback.play(.shuffle)
-                }
+                TapButton("Shuffle", systemImage: "shuffle", effect: .shuffle) { look = shuffled() }
             }
         }
         .safeAreaBar(edge: .bottom) {
             ActionStack {
-                Button(actionTitle) {
+                TapButton(actionTitle) {
                     if cleanName.isEmpty { isNaming = true } else { onSave(cleanName, look) }
                 }
                 .buttonStyle(.primary)
@@ -102,7 +103,7 @@ struct SlimeEditorView: View {
     private var categories: some View {
         HStack(spacing: 8) {
             ForEach(Category.allCases) { choice in
-                Button { category = choice } label: { ChoicePill(text: choice.rawValue, isSelected: choice == category) }
+                TapButton(effect: .tick) { category = choice } label: { ChoicePill(text: choice.rawValue, isSelected: choice == category) }
                     .buttonStyle(.pressable)
                     .accessibilityAddTraits(choice == category ? .isSelected : [])
             }
@@ -144,7 +145,7 @@ struct SlimeEditorView: View {
     }
 
     private func change<Item: Equatable>(_ part: WritableKeyPath<SlimeLook, Item>, to item: Item, _ effect: Effect) {
-        guard look[keyPath: part] != item else { return }
+        guard look[keyPath: part] != item else { return feedback.play(.tick) }
         look[keyPath: part] = item
         feedback.play(effect)
     }
@@ -162,7 +163,7 @@ private struct ColorSlot: View {
     let select: () -> Void
 
     var body: some View {
-        Button(action: select) {
+        TapButton(effect: nil, action: select) {
             Circle()
                 .fill(color.base)
                 .padding(isSelected ? 6 : 2)

@@ -37,7 +37,7 @@ struct ShortcutsGuideView: View {
                 .padding(.horizontal, Space.margin)
                 .padding(.vertical, 12)
             } actions: {
-                Button("Open Shortcuts") { openURL(URL(string: "shortcuts://")!) }
+                TapButton("Open Shortcuts") { openURL(URL(string: "shortcuts://")!) }
                     .buttonStyle(.primary)
             }
             .background(.white)
@@ -45,7 +45,7 @@ struct ShortcutsGuideView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    TapButton("Close", systemImage: "xmark", effect: .close) { dismiss() }
                 }
             }
         }

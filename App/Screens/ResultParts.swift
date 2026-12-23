@@ -97,9 +97,9 @@ struct ResultActions: View {
 
     var body: some View {
         if match.isPractice {
-            Button("Challenge a friend") { model.sheet = .setup(DuelRules()) }
+            TapButton("Challenge a friend") { model.sheet = .setup(DuelRules()) }
                 .buttonStyle(.primary)
-            Button("Play again") { model.startPractice() }
+            TapButton("Play again") { model.startPractice() }
                 .buttonStyle(.secondary)
         } else if let offer = model.rematchOffer {
             let news = "\(offer.host.name) wants a rematch."
@@ -108,13 +108,13 @@ struct ResultActions: View {
                 .foregroundStyle(.ink)
                 .multilineTextAlignment(.center)
                 .onAppear { AccessibilityNotification.Announcement(news).post() }
-            Button("Accept rematch") { model.sheet = .join(code: offer.id) }
+            TapButton("Accept rematch") { model.sheet = .join(code: offer.id) }
                 .buttonStyle(.primary)
         } else {
-            Button("Rematch") { model.sheet = .setup(match.rules) }
+            TapButton("Rematch") { model.sheet = .setup(match.rules) }
                 .buttonStyle(.primary)
         }
-        Button("Back to home") { model.leaveMatch() }
+        TapButton("Back to home", effect: .close) { model.leaveMatch() }
             .buttonStyle(.quiet)
     }
 }

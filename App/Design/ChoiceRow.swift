@@ -6,7 +6,6 @@ struct ChoiceRow: View {
     let choices: [Int]
     @Binding var selection: Int
     var spoken: (Int) -> String = { "\($0)" }
-    @Environment(Feedback.self) private var feedback
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -17,7 +16,7 @@ struct ChoiceRow: View {
             HStack(spacing: 8) {
                 ForEach(choices, id: \.self) { choice in
                     let isSelected = choice == selection
-                    Button {
+                    TapButton(effect: .tick) {
                         withAnimation(.settle) { selection = choice }
                     } label: {
                         ChoicePill(text: "\(choice)", isSelected: isSelected)
@@ -28,7 +27,6 @@ struct ChoiceRow: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: selection) { _, _ in feedback.areHapticsOn }
     }
 }
 

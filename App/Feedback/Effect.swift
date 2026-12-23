@@ -5,26 +5,39 @@ nonisolated enum Sound: String, CaseIterable {
     case poke, snap, leap, thump, splat, splatBig = "splat-big", plop
     case start, win, loss, draw
     case dress, dye, shuffle, cheer
+    case click, tick, close
 
     /// Takes of the same sound, so that repeating it doesn't sound like a machine.
     var files: [String] {
         let takes = switch self {
         case .poke: 4
-        case .splat: 3
+        case .splat, .click: 3
         case .snap: 2
         default: 1
         }
         return takes == 1 ? [rawValue] : (1...takes).map { "\(rawValue)-\($0)" }
     }
 
-    /// Music has to stay in tune. Goo is never the same twice.
+    /// A tune has to stay in tune. Goo is never the same twice.
     var isTune: Bool {
         switch self {
         case .start, .win, .loss, .draw: true
         default: false
         }
     }
+
+    /// How far the music steps back for it. Nil if it doesn't: most sounds are too small to ask.
+    var roomInMusic: Double? {
+        switch self {
+        case .start, .win, .loss, .draw: 0.05
+        case .thump, .splat, .splatBig: 0.55
+        default: nil
+        }
+    }
 }
+
+/// How the soundtrack goes with what is on screen.
+nonisolated enum Music { case silent, calm, duel }
 
 /// How one moment sounds and feels, always fired together.
 nonisolated struct Effect {
@@ -42,6 +55,13 @@ nonisolated extension Effect {
     static let dye = Effect(sound: .dye, haptic: .dress)
     static let shuffle = Effect(sound: .shuffle, haptic: .shuffle)
     static let cheer = Effect(sound: .cheer, haptic: .cheer)
+
+    /// An ordinary button.
+    static let click = Effect(sound: .click, haptic: .click)
+    /// One choice among equals.
+    static let tick = Effect(sound: .tick, haptic: .tick)
+    /// Closing, going back, saying no.
+    static let close = Effect(sound: .close, haptic: .close)
 
     /// Nil for what is better left alone.
     /// - isCalm: with Reduce Motion the whole blow is a single soft splat, without the thud and the rumble.
