@@ -91,7 +91,7 @@ struct JoinView: View {
     }
 }
 
-/// Six boxes in front of one ordinary text field.
+/// One box per character, in front of one ordinary text field.
 private struct CodeField: View {
     @Binding var code: String
     /// What was really typed. Rewriting the field at every key would drop letters typed quickly.
@@ -100,17 +100,18 @@ private struct CodeField: View {
     @ScaledMetric(relativeTo: .title) private var letterSize = 30
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 5) {
             ForEach(0..<InviteCode.length, id: \.self) { index in
+                if index == InviteCode.length / 2 { Color.clear.frame(width: 6, height: 1) }
                 let letters = Array(code)
                 Text(index < letters.count ? String(letters[index]) : " ")
                     .font(.system(size: letterSize, weight: .bold, design: .rounded))
                     .minimumScaleFactor(0.4)
                     .foregroundStyle(.ink)
                     .frame(maxWidth: .infinity, minHeight: 64)
-                    .background(.fog, in: .rect(cornerRadius: 16))
+                    .background(.fog, in: .rect(cornerRadius: 13))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 16)
+                        RoundedRectangle(cornerRadius: 13)
                             .strokeBorder(.ink, lineWidth: 2.5)
                             .opacity(isFocused && index == min(letters.count, InviteCode.length - 1) ? 1 : 0)
                     }
@@ -127,7 +128,7 @@ private struct CodeField: View {
                 .tint(.clear)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
-                .accessibilityLabel("Six-character code")
+                .accessibilityLabel("Eight-character code")
         }
         .onChange(of: typed) { _, new in
             code = Self.clean(new)

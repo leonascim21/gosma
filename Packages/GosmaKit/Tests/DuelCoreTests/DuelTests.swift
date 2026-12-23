@@ -167,8 +167,8 @@ private func duel(host: [Hit] = [], guest: [Hit]? = []) -> Duel {
         #expect(InviteCode.code(from: InviteCode.link(for: code)) == code)
     }
     @Test func `typed codes are cleaned up`() {
-        #expect(InviteCode.normalize(" abc-234 ") == "ABC234")
-        #expect(InviteCode.normalize("ABC10O") == nil)
-        #expect(InviteCode.code(from: URL(string: "https://duel/ABC234")!) == nil)
+        #expect(InviteCode.normalize(" abc2-3456 ") == "ABC23456")
+        #expect(InviteCode.normalize("ABCD210O") == nil)
+        #expect(InviteCode.code(from: URL(string: "https://duel/ABC23456")!) == nil)
     }
 }
