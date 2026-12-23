@@ -57,11 +57,13 @@ struct HatArt {
         }
     }
 
+    /// Goo that the hat pulls up out of the head, part of the body's silhouette.
+    var goo: Path? { hat == .sprout ? swelling : nil }
+
     func drawBehind(in context: GraphicsContext) {
         switch hat {
         case .crown: worn(context, drawCrownBack)
         case .headphones: drawBand(in: context)
-        case .sprout: drawSwelling(in: context)
         default: break
         }
     }
@@ -77,6 +79,7 @@ struct HatArt {
         case .crown: worn(context) { drawCrownContact(shade, in: $0) }
         case .partyHat: worn(context) { $0.shade(under: Path(partyEdge.front, closed: false), shade) }
         case .wizard: worn(context) { $0.shade(under: Path(wizardFront, closed: false), shade, drop: Vec(2, 6), width: 20) }
+        case .sprout: shadeSprout(tones, in: context)
         case .bow: shadeBow(pressed, in: context)
         case .halo: drawHaloLight(tones, in: context)
         case .headphones: shadeHeadphones(pressed, in: context)

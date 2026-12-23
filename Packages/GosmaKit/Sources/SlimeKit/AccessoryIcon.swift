@@ -30,7 +30,9 @@ public struct AccessoryIcon: View {
         let frame = BodyFrame.resting
         switch item {
         case .hat(let hat):
-            let art = HatArt(hat, frame: frame, physics: HatPhysics(), tones: nil, time: 0)
+            // On a slimmer head the cups come out larger.
+            let head = hat == .headphones ? BodyFrame(outline: frame.outline.map { $0 * Vec(0.78, 1) }) : frame
+            let art = HatArt(hat, frame: head, physics: HatPhysics(), tones: nil, time: 0)
             art.drawBehind(in: context)
             art.drawFront(in: context)
         case .eyewear(let eyewear):
@@ -56,12 +58,11 @@ public struct AccessoryIcon: View {
         case .hat(.none), .eyewear(.none), .neckwear(.none): nil
         case .hat(.crown): CGRect(x: -56, y: -136, width: 112, height: 64)
         case .hat(.partyHat): CGRect(x: -42, y: -167, width: 92, height: 92)
+        case .hat(.sprout): CGRect(x: -27, y: -145, width: 68, height: 56)
         case .hat(.beanie): CGRect(x: -52, y: -142, width: 104, height: 76)
         case .hat(.wizard): CGRect(x: -66, y: -154, width: 132, height: 88)
-        case .hat(.sprout): CGRect(x: -28, y: -148, width: 64, height: 56)
         case .hat(.bow): CGRect(x: -9, y: -124, width: 68, height: 60)
         case .hat(.halo): CGRect(x: -46, y: -152, width: 92, height: 54)
-        case .hat(.headphones): CGRect(x: -85, y: -117, width: 170, height: 90)
         case .eyewear(.monocle): CGRect(x: 0, y: -23, width: 60, height: 58)
         case .eyewear(.eyepatch): CGRect(x: -48, y: -36, width: 92, height: 56)
         case .eyewear: CGRect(x: -54, y: -26, width: 108, height: 50)
@@ -69,6 +70,7 @@ public struct AccessoryIcon: View {
         case .neckwear(.scarf): CGRect(x: -48, y: -62, width: 96, height: 80)
         case .neckwear(.medal): CGRect(x: -41, y: -64, width: 82, height: 76)
         case .neckwear(.bell): CGRect(x: -43, y: -52, width: 86, height: 50)
+        case .hat(.headphones): CGRect(x: -72, y: -117, width: 144, height: 90)
         }
     }
 }
