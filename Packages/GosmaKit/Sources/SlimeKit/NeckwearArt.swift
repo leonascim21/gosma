@@ -108,7 +108,7 @@ struct NeckwearArt {
             let half = 2.7
             context.fill(Path(roundedRect: CGRect(x: -half, y: -reach, width: half * 2, height: reach * 2), cornerRadius: half),
                          Material.gold.gradient, from: pt(-half, -reach), to: pt(half * 1.2, reach * 0.8))
-            context.line(Path([pt(-0.8, 2.6 - reach), pt(-0.8, reach - 4)], closed: false), .white.opacity(0.7), 1.1)
+            context.line(Path([pt(-0.8, 2.6 - reach), pt(-0.8, reach - 4)], closed: false), .white.opacity(0.28), 1.1)
         }
     }
 

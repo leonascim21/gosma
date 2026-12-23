@@ -23,23 +23,18 @@ struct Tone: Hashable, Sendable {
     static let white = Tone(1, 1, 1)
 }
 
-/// Everything needed to paint one flavour of jelly. `deep` and `glow` shift hue instead of
-/// adding black or white, which is what keeps the goo juicy rather than grey.
+/// Everything needed to paint one flavour of jelly. `light` and `deep` shift hue instead of
+/// adding white or black, which is what keeps the goo juicy rather than grey.
 struct SlimeTones: Sendable {
-    let base, light, deep, glow, ink: Tone
+    let base, light, deep, ink: Tone
     let bodyGradient: Gradient
     let gooGradient: Gradient
 
-    init(base: Tone, light: Tone, deep: Tone, glow: Tone, ink: Tone) {
+    init(base: Tone, light: Tone, deep: Tone, ink: Tone) {
         (self.base, self.light, self.deep) = (base, light, deep)
-        (self.glow, self.ink) = (glow, ink)
-        bodyGradient = Gradient(stops: [
-            .init(color: light.color, location: 0),
-            .init(color: light.mixed(with: base, 0.6).color, location: 0.28),
-            .init(color: base.color, location: 0.55),
-            .init(color: base.mixed(with: deep, 0.65).color, location: 1),
-        ])
-        gooGradient = Gradient(colors: [light.mixed(with: base, 0.5).color, base.color, base.mixed(with: deep, 0.7).color])
+        self.ink = ink
+        bodyGradient = Gradient(colors: [base.mixed(with: light, 0.3).color, base.color, base.mixed(with: deep, 0.22).color])
+        gooGradient = Gradient(colors: [base.mixed(with: light, 0.2).color, base.color, base.mixed(with: deep, 0.3).color])
     }
 }
 
@@ -66,26 +61,26 @@ extension SlimeColor {
 
     private static let grapeTones = SlimeTones(
         base: Tone(0.66, 0.42, 0.98), light: Tone(0.85, 0.71, 1.00), deep: Tone(0.46, 0.20, 0.92),
-        glow: Tone(1.00, 0.62, 0.98), ink: Tone(0.17, 0.06, 0.38))
+        ink: Tone(0.17, 0.06, 0.38))
     private static let bubblegumTones = SlimeTones(
         base: Tone(1.00, 0.46, 0.75), light: Tone(1.00, 0.77, 0.89), deep: Tone(0.94, 0.20, 0.63),
-        glow: Tone(1.00, 0.76, 0.70), ink: Tone(0.38, 0.03, 0.24))
+        ink: Tone(0.38, 0.03, 0.24))
     private static let cherryTones = SlimeTones(
         base: Tone(1.00, 0.32, 0.38), light: Tone(1.00, 0.64, 0.61), deep: Tone(0.88, 0.07, 0.34),
-        glow: Tone(1.00, 0.64, 0.42), ink: Tone(0.36, 0.01, 0.11))
+        ink: Tone(0.36, 0.01, 0.11))
     private static let tangerineTones = SlimeTones(
         base: Tone(1.00, 0.56, 0.18), light: Tone(1.00, 0.80, 0.46), deep: Tone(0.98, 0.34, 0.10),
-        glow: Tone(1.00, 0.86, 0.36), ink: Tone(0.38, 0.09, 0.02))
+        ink: Tone(0.38, 0.09, 0.02))
     private static let lemonTones = SlimeTones(
         base: Tone(1.00, 0.82, 0.15), light: Tone(1.00, 0.95, 0.55), deep: Tone(1.00, 0.61, 0.05),
-        glow: Tone(1.00, 0.97, 0.50), ink: Tone(0.38, 0.18, 0.02))
+        ink: Tone(0.38, 0.18, 0.02))
     private static let limeTones = SlimeTones(
         base: Tone(0.53, 0.85, 0.22), light: Tone(0.81, 0.97, 0.50), deep: Tone(0.18, 0.71, 0.25),
-        glow: Tone(0.94, 1.00, 0.44), ink: Tone(0.04, 0.24, 0.09))
+        ink: Tone(0.04, 0.24, 0.09))
     private static let mintTones = SlimeTones(
         base: Tone(0.16, 0.84, 0.68), light: Tone(0.61, 0.98, 0.86), deep: Tone(0.00, 0.64, 0.68),
-        glow: Tone(0.66, 1.00, 0.78), ink: Tone(0.00, 0.22, 0.27))
+        ink: Tone(0.00, 0.22, 0.27))
     private static let skyTones = SlimeTones(
         base: Tone(0.24, 0.66, 1.00), light: Tone(0.63, 0.89, 1.00), deep: Tone(0.16, 0.40, 0.97),
-        glow: Tone(0.52, 0.96, 1.00), ink: Tone(0.03, 0.11, 0.40))
+        ink: Tone(0.03, 0.11, 0.40))
 }

@@ -44,7 +44,7 @@ extension HatArt {
         context.fill(wall, Gradient(colors: [gold.deep.mixed(with: gold.base, 0.15).color, gold.deep.mixed(with: gold.base, 0.6).color]),
                      from: upper.left.point, to: upper.right.point)
         let foot = lower.point(1.5 * .pi)
-        context.fill(wall, Gradient(colors: [Material.cocoa.base.opacity(0.45), Material.cocoa.base.opacity(0)]),
+        context.fill(wall, Gradient(colors: [Material.cocoa.base.opacity(0.22), Material.cocoa.base.opacity(0)]),
                      from: foot.point, to: (foot + (upper.center - lower.center) * 2.2).point)
         context.inside(wall) {
             $0.shade(under: Path(crownEdge(from: .pi, to: 2 * .pi, on: upper), closed: false), gold.light.opacity(0.7), drop: .zero, width: 4)

@@ -9,11 +9,12 @@ extension NeckwearArt {
         var knot = band.point(knotTurn, 0.5)
         let scale = squash
         knot.y = min(knot.y, floor - 11 * scale.y)
-        // Long ends hang down; on a puddle they lie along the floor.
+        // Long ends hang down; with the floor close they fan out, and beside a puddle they lie along it.
+        let lie = max(melt, 0.7 * (1 - smoothstep(14...25, floor - knot.y)))
         let tails = [(0.4, 0.88), (-0.12, 1.0)].map { angle, length in
             let angle = angle - sway * 0.6, room = (floor - knot.y - 1 - 7.5 * abs(sin(angle))) / cos(angle)
             // One to each side, so they don't lie in a heap.
-            return (mix(angle, angle > 0 ? 1.5 : -1.5, melt), mix(Vec(1, min(scale.y * length, room / 32)), Vec(0.6, 0.85 * length), melt))
+            return (mix(angle, angle > 0 ? 1.5 : -1.5, lie), mix(Vec(1, min(scale.y * length, room / 32)), Vec(0.6, 0.85 * length), lie))
         }
 
         onGoo(context, body) { context, tones in
@@ -91,7 +92,7 @@ extension NeckwearArt {
         context.fill(tail, Gradient(colors: [wool.deep.color, wool.base.color, wool.base.color]), from: pt(0, 3), to: pt(0, 27))
         context.inside(tail) { context in
             context.fill(Path(CGRect(x: -10, y: 17, width: 20, height: 5)), with: .color(Material.cream.base.color))
-            context.fill(tail, Gradient(colors: [.white.opacity(0.18), .white.opacity(0), wool.deep.opacity(0.3)]), from: pt(-8, 0), to: pt(8, 0))
+            context.fill(tail, Gradient(colors: [.white.opacity(0.07), .white.opacity(0), wool.deep.opacity(0.3)]), from: pt(-8, 0), to: pt(8, 0))
         }
     }
 }

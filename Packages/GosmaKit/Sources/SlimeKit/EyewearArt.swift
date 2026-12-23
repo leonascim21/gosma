@@ -172,7 +172,7 @@ struct EyewearArt {
         }
         // The light itself, only where the bar faces it.
         context.stroke(path.offsetBy(dx: -0.18 * width, dy: -0.22 * width), with: .linearGradient(
-            Gradient(stops: [.init(color: .white.opacity(0.85), location: 0), .init(color: .white.opacity(0), location: 0.42)]),
+            Gradient(stops: [.init(color: .white.opacity(0.32), location: 0), .init(color: .white.opacity(0), location: 0.42)]),
             startPoint: start, endPoint: end), style: StrokeStyle(lineWidth: width * 0.17, lineCap: .round, lineJoin: .round))
     }
 
@@ -189,7 +189,7 @@ struct EyewearArt {
         let box = lens.boundingRect
         context.inside(lens) { context in
             context.fill(Path(ellipseAt: pt(box.minX + 1, box.minY + 1), box.width * 0.6, box.height * 0.62),
-                         Gradient(colors: [.white.opacity(strength), .white.opacity(strength * 0.15)]),
+                         Gradient(colors: [.white.opacity(strength * 0.4), .white.opacity(strength * 0.1)]),
                          from: pt(box.minX + 3, box.minY + 3), to: pt(box.midX, box.midY + 1))
         }
     }

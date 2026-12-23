@@ -26,12 +26,10 @@ extension HatArt {
         context.at((frame.headTop + Vec(0, -5).rotated(by: rootAngle)).point, angle: rootAngle, draw)
     }
 
-    /// The dimple the stem comes out of, and the wet lip around it.
+    /// The dimple the stem comes out of.
     func shadeSprout(_ tones: SlimeTones, in context: GraphicsContext) {
         rooted(context) { context in
-            context.glow(tones.deep.opacity(0.9), at: pt(1, 0.2), 9.5, 3.6, core: 0.3)
-            context.glow(tones.light.opacity(0.9), at: pt(-7, 5.5), 9, 4.5)
-            context.at(pt(-8, 4), angle: -0.4) { $0.glow(.white.opacity(0.95), at: .zero, 3.6, 1.5, core: 0.45) }
+            context.glow(tones.deep.opacity(0.45), at: pt(1, 0.2), 9.5, 3.6, core: 0.3)
         }
     }
 
@@ -98,7 +96,7 @@ extension HatArt {
             context.fill(rib(0.055, back: (at(0.72, -0.06), at(0.36, -0.15))), with: .color(green.light.opacity(0.75)))
             context.glow(green.deep.opacity(0.6), at: at(0, 0), length * 0.36, length * 0.3)
             context.at(at(0.44, -0.29), angle: side * (angle - 0.05)) {
-                $0.glow(.white.opacity(0.75), at: .zero, length * 0.24, length * 0.085, core: 0.3)
+                $0.glow(.white.opacity(0.29), at: .zero, length * 0.24, length * 0.085, core: 0.3)
             }
         }
     }

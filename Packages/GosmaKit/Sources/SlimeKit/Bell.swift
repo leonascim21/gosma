@@ -5,7 +5,9 @@ extension NeckwearArt {
     private var gold: Material { .gold }
 
     func drawBell(in context: GraphicsContext, on body: Path?) {
-        let radius = 10.5, drop = Vec(0, radius + mix(3.5, 1, melt)), size = hangingSize
+        let radius = 10.5, drop = Vec(0, radius + mix(3.5, 1, melt))
+        // Small enough to fit between the mouth and the floor on a squat body.
+        let size = min(hangingSize, max(0.62, (floor - chin - 2) / (radius * 2)))
         // It swings from the collar, and rolls onto its side beside a puddle.
         let turn = mix(sway * 1.1 + frame.tilt * 0.5, -1.45, melt)
         let band = band(at: -41, thickness: 8, growth: 1.6)
@@ -37,7 +39,7 @@ extension NeckwearArt {
             seam.addQuadCurve(to: pt(11, -2.2), control: pt(0, 3.6))
             context.line(seam.offsetBy(dx: 0, dy: 1.3), gold.deep.color, 1.8)
             context.line(seam, gold.light.color, 1.3)
-            context.at(light.point, angle: atan2(light.y, light.x) + .pi / 2) { $0.glow(.white.opacity(0.95), at: .zero, 3.6, 2.3, core: 0.4) }
+            context.at(light.point, angle: atan2(light.y, light.x) + .pi / 2) { $0.glow(.white.opacity(0.36), at: .zero, 3.6, 2.3, core: 0.4) }
         }
     }
 }

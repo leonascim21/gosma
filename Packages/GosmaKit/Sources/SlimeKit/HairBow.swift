@@ -89,7 +89,7 @@ extension HatArt {
             fold.addCurve(to: pt(side * 22, 2), control1: pt(side * 9, -3), control2: pt(side * 16, -1.5))
             fold.addCurve(to: pt(side * 3, 5), control1: pt(side * 16, 2), control2: pt(side * 11, 4.5))
             context.fill(fold, Gradient(colors: [satin.deep.opacity(0.8), satin.deep.opacity(0)]), from: pt(side * 6, 0), to: pt(side * 21, 1))
-            context.at(pt(side * 17, -8), angle: side * -0.15) { $0.glow(.white.opacity(0.7), at: .zero, 8, 2.6, core: 0.25) }
+            context.at(pt(side * 17, -8), angle: side * -0.15) { $0.glow(.white.opacity(0.27), at: .zero, 8, 2.6, core: 0.25) }
         }
     }
 
@@ -102,7 +102,7 @@ extension HatArt {
         knot.addCurve(to: pt(-5, -7), control1: pt(-8.5, 4), control2: pt(-8.5, -4))
         context.fill(knot, with: .radialGradient(satin.gradient, center: pt(-2.5, -4), startRadius: 0, endRadius: 15))
         context.inside(knot) { context in
-            context.glow(.white.opacity(0.7), at: pt(-2, -4.2), 3.4, 2.2, core: 0.3)
+            context.glow(.white.opacity(0.27), at: pt(-2, -4.2), 3.4, 2.2, core: 0.3)
         }
     }
 }

@@ -8,8 +8,7 @@ extension HatArt {
         // Added to the goo's own colour, as light is; mixing yellow into purple would only make grey.
         let warm = Tone(min(light.red + 0.36, 1), min(light.green + 0.19, 1), light.blue * 0.93)
         context.at(frame.headTop.point, angle: frame.headAngle) { context in
-            context.glow(warm.opacity(0.85 * strength), at: pt(0, 1), 52, 22)
-            context.glow(warm.mixed(with: .white, 0.6).opacity(0.7 * strength), at: pt(0, -1), 30, 8)
+            context.glow(warm.opacity(0.35 * strength), at: pt(0, 1), 46, 16)
         }
     }
 
@@ -21,7 +20,7 @@ extension HatArt {
             context.stroke(hoop.offsetBy(dx: 0, dy: -rise), with: .linearGradient(
                 Gradient(colors: [far, near]), startPoint: pt(0, center.y - 7), endPoint: pt(0, center.y + 6)), lineWidth: width)
         }
-        context.glow(gold.light.opacity(0.6), at: center, 52, 23, core: 0.15)
+        context.glow(gold.light.opacity(0.3), at: center, 52, 23, core: 0.15)
         let far = gold.deep.mixed(with: gold.base, 0.55), near = gold.deep.mixed(with: gold.base, 0.8)
         stroke(far.color, near.color, 7.4, rise: 0)
         // Rounder toward the top of the tube, where the light falls.
@@ -31,7 +30,7 @@ extension HatArt {
         }
         let shine = ring.arc(from: 2.75, to: 1.6)
         context.stroke(Path(shine, closed: false).offsetBy(dx: 0, dy: -1.3), with: .linearGradient(
-            Gradient(colors: [.white, .white.opacity(0)]), startPoint: shine[8], endPoint: shine[24]
+            Gradient(colors: [.white.opacity(0.5), .white.opacity(0)]), startPoint: shine[8], endPoint: shine[24]
         ), style: StrokeStyle(lineWidth: 1.9, lineCap: .round))
     }
 }

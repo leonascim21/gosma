@@ -57,7 +57,7 @@ extension HatArt {
         context.line(shell, coal.base.color, 8)
         let lit = band(9.3)
         context.soften(6, steps: 7) { context, width, share in context.line(lit, coal.light.opacity(share * 1.4), width) }
-        context.line(band(10).trimmedPath(from: 0.24, to: 0.42), .white.opacity(0.7), 1.8)
+        context.line(band(10).trimmedPath(from: 0.24, to: 0.42), .white.opacity(0.27), 1.8)
     }
 
     func shadeHeadphones(_ color: Color, in context: GraphicsContext) {
@@ -103,6 +103,6 @@ extension HatArt {
         context.fill(shell, from: rose.base.color, to: rose.deep.color, y: -14, 13)
         let face = Path(ellipseAt: pt(side * 11, 0), 8, 15.5)
         context.fill(face, with: .radialGradient(rose.gradient, center: pt(side * 11 - 3, -7), startRadius: 0, endRadius: 24))
-        context.glow(.white.opacity(0.8), at: pt(side * 11 - 2.5, -7.5), 2.8, 5, core: 0.3)
+        context.glow(.white.opacity(0.3), at: pt(side * 11 - 2.5, -7.5), 2.8, 5, core: 0.3)
     }
 }

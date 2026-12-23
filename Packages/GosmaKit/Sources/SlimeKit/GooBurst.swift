@@ -73,8 +73,8 @@ struct GooBurst: Sendable {
             context.opacity = fade
             let center = pt(droplet.position.x, droplet.position.y - ry * 0.4)
             let splat = Path(ellipseAt: center, rx, ry)
-            context.fill(splat, from: tones.light.mixed(with: tones.base, 0.7).color, to: tones.deep.color, y: center.y - ry, center.y + ry * 1.3)
-            context.fill(Path(ellipseAt: pt(center.x - rx * 0.35, center.y - ry * 0.35), rx * 0.28, ry * 0.2), with: .color(.white.opacity(0.85)))
+            context.fill(splat, from: tones.base.color, to: tones.base.mixed(with: tones.deep, 0.3).color, y: center.y - ry, center.y + ry * 1.3)
+            context.fill(Path(ellipseAt: pt(center.x - rx * 0.35, center.y - ry * 0.35), rx * 0.28, ry * 0.2), with: .color(.white.opacity(0.3)))
         }
     }
 
@@ -92,7 +92,7 @@ struct GooBurst: Sendable {
                 }
             }
             layer.fill(Path(CGRect(x: -400, y: -400, width: 800, height: 440)), with: .linearGradient(
-                Gradient(colors: [tones.light.mixed(with: tones.base, 0.85).color, tones.base.color, tones.base.mixed(with: tones.deep, 0.7).color]), startPoint: pt(0, -110), endPoint: pt(0, 6)))
+                Gradient(colors: [tones.base.color, tones.base.mixed(with: tones.deep, 0.3).color]), startPoint: pt(0, -110), endPoint: pt(0, 6)))
         }
         // One glint per lump: fused droplets are a single surface.
         var glints: [Droplet] = []
@@ -138,7 +138,7 @@ struct GooBurst: Sendable {
     private func drawShine(_ droplet: Droplet, in context: GraphicsContext) {
         let radius = droplet.radius
         context.fill(Path(ellipseAt: pt(droplet.position.x - radius * 0.3, droplet.position.y - radius * 0.35), radius * 0.28, radius * 0.24),
-                     with: .color(.white.opacity(0.9)))
+                     with: .color(.white.opacity(0.38)))
     }
 
     private static let splatLife = 0.75

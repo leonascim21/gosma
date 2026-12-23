@@ -37,12 +37,16 @@ extension GraphicsContext {
         for step in 1...steps { draw(self, width * pow(Double(step) / Double(steps), 1.4), 1 / Double(steps)) }
     }
 
+    /// Share of full strength at which everything is shaded. Low: the look is nearly flat, with just
+    /// enough shade to tell what sits on what.
+    static let shading = 0.35
+
     /// The soft shade a thing with this edge casts on the goo below it. Clip to the body first, and
     /// draw it before the thing itself, which hides the inner half.
-    func shade(under edge: Path, _ color: Color, drop: Vec = Vec(1.5, 3.5), width: Double = 14, steps: Int = 10) {
+    func shade(under edge: Path, _ color: Color, drop: Vec = Vec(1.5, 3.5), width: Double = 14, steps: Int = 6) {
         let edge = edge.offsetBy(dx: drop.x, dy: drop.y)
         soften(width, steps: steps) { context, width, share in
-            context.stroke(edge, with: .color(color.opacity(share)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            context.stroke(edge, with: .color(color.opacity(share * Self.shading)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
     }
 

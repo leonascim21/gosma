@@ -54,7 +54,7 @@ extension HatArt {
             .init(color: paper.deep.opacity(0.1), location: sweep * 0.4),
             .init(color: paper.deep.opacity(0), location: sweep * 0.56),
             .init(color: .white.opacity(0), location: sweep * 0.56),
-            .init(color: .white.opacity(0.42), location: sweep * 0.74),
+            .init(color: .white.opacity(0.16), location: sweep * 0.74),
             .init(color: .white.opacity(0), location: sweep * 0.9),
             .init(color: paper.deep.opacity(0), location: sweep * 0.9),
             .init(color: paper.deep.opacity(0.25), location: sweep),
