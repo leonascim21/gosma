@@ -23,9 +23,9 @@ struct SlimePainter {
         drawShadow(in: context)
         context.at(slime.root.point, scale: Vec(slime.size, slime.size)) { context in
             let head = Path(smoothlyClosing: frame.outline)
-            // One silhouette, so the light runs over body and curl without a seam.
-            let outline = slime.look.hat == .none ? head.union(curl) : head
             let hat = HatArt(slime.look.hat, frame: frame, physics: slime.hat, tones: tones, time: slime.time)
+            // One silhouette, so the light runs over the body and what rises from it without a seam.
+            let outline = (slime.look.hat == .none ? curl : hat.goo).map { head.union($0) } ?? head
             hat.drawBehind(in: context)
             drawBody(outline, in: context)
             context.inside(outline) { hat.drawContact(in: $0) }

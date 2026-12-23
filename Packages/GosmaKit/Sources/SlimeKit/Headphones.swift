@@ -19,19 +19,25 @@ extension HatArt {
         return (cup(.pi - 0.3, 0.06), cup(0.3, -0.06))
     }
 
-    /// Over the head from ear to ear, `gap` away from the goo.
+    /// Over the head from ear to ear, `gap` away from the goo and a little more at its shoulders.
     private func arch(_ gap: Double) -> [Vec] {
-        let count = frame.outline.count, reach = 5
-        return (-reach...reach).map { index in
+        let count = frame.outline.count
+        return stride(from: -4, through: 4, by: 2).map { index in
             func at(_ i: Int) -> Vec { frame.outline[(i + count) % count] }
             let along = at(index + 2) - at(index - 2)
-            return at(index) - along.perpendicular / max(along.length, 0.001) * gap
+            return at(index) - along.perpendicular / max(along.length, 0.001) * (gap + Double(abs(index)) * 0.4)
         }
     }
 
-    /// A springy band bridges dents: lifts every point that hangs below a line between two others.
-    private func taut(_ points: [Vec]) -> [Vec] {
-        points.indices.map { i in
+    /// The springy band itself: it bridges dents in the goo, so every point that hangs below a line
+    /// between two others is lifted to it, and it bends evenly from cup to cup.
+    private func band(_ gap: Double) -> Path {
+        let (left, right) = cups
+        func hinge(_ cup: Cup, _ side: Double, _ y: Double) -> Vec {
+            cup.center + Vec(side * (2.5 + gap), y).rotated(by: cup.angle) * cupSize
+        }
+        let points = [hinge(left, -1, -8)] + arch(gap) + [hinge(right, 1, -8)]
+        let taut = points.indices.map { i in
             var point = points[i]
             for a in points[..<i] {
                 for b in points[(i + 1)...] where b.x - a.x > 1 {
@@ -40,34 +46,22 @@ extension HatArt {
             }
             return point
         }
+        return Path(bending: [hinge(left, -1, 6)] + taut + [hinge(right, 1, 6)])
     }
 
     func drawBand(in context: GraphicsContext) {
-        let coal = Material.coal, rose = Material.rose, (left, right) = cups
-        /// Out to the cups, into the middle of their shells.
-        func shell(_ gap: Double) -> Path {
-            func hinge(_ cup: Cup, _ side: Double, _ y: Double) -> Vec {
-                cup.center + Vec(side * (8 + (gap - 7) * 0.8), y).rotated(by: cup.angle) * cupSize
-            }
-            let span = [hinge(left, -1, -14)] + arch(gap) + [hinge(right, 1, -14)]
-            return Path(smoothly: [hinge(left, -1, 0)] + taut(span) + [hinge(right, 1, 0)])
-        }
-        func padding(_ gap: Double) -> Path {
-            func end(_ cup: Cup, _ side: Double) -> Vec { cup.center + Vec(side * 4, -8).rotated(by: cup.angle) * cupSize }
-            return Path(smoothly: [end(left, -1)] + arch(gap) + [end(right, 1)])
-        }
-        // The pad touches the goo, the band rides on the pad.
-        // It is filled, so no light shows where the goo dents away from it.
-        if tones != nil { context.fill(padding(2.4), with: .color(rose.deep.color)) }
-        context.line(padding(2.4), rose.deep.color, 7)
-        context.line(padding(3), rose.base.color, 5)
-        context.line(shell(7), coal.base.color, 8)
-        for (gap, width) in [(7.6, 5.4), (8.1, 3.8), (8.5, 2.2)] { context.line(shell(gap), coal.light.opacity(0.4), width) }
-        context.line(Path(smoothly: arch(8.6)).trimmedPath(from: 0.16, to: 0.42), .white.opacity(0.7), 1.8)
+        let coal = Material.coal, rose = Material.rose, shell = band(8.5)
+        // The pad fills whatever room there is between the band and the goo.
+        if tones != nil { context.fill(shell, with: .color(rose.base.color)) } else { context.line(band(3.5), rose.base.color, 7) }
+        context.shade(under: shell, rose.deep.opacity(0.8), drop: Vec(0, 3.5), width: 9)
+        context.line(shell, coal.base.color, 8)
+        let lit = band(9.3)
+        context.soften(6, steps: 7) { context, width, share in context.line(lit, coal.light.opacity(share * 1.4), width) }
+        context.line(band(10).trimmedPath(from: 0.24, to: 0.42), .white.opacity(0.7), 1.8)
     }
 
     func shadeHeadphones(_ color: Color, in context: GraphicsContext) {
-        context.shade(under: Path(smoothly: arch(0)), color.opacity(0.6), drop: Vec(0, 1), width: 9)
+        context.shade(under: Path(bending: arch(0)), color.opacity(0.6), drop: Vec(0, 1), width: 9)
         let (left, right) = cups
         for (cup, side) in [(left, -1.0), (right, 1.0)] {
             context.at(cup.center.point, angle: cup.angle, scale: Vec(cupSize, cupSize)) {
@@ -100,12 +94,12 @@ extension HatArt {
     private func drawCup(_ side: Double, in context: GraphicsContext) {
         let coal = Material.coal, rose = Material.rose
         let cushion = puck(9, 17, from: 0, to: side * 5)
-        context.fill(cushion, from: coal.light.color, to: coal.deep.color, y: -20, 14)
-        context.inside(cushion) { context in
-            if let tones { context.shade(under: cushion, tones.base.opacity(0.45), drop: Vec(0, -2), width: 5) }
-        }
+        context.fill(cushion, from: coal.light.color, to: coal.base.color, y: -18, 16)
         let shell = puck(8, 15.5, from: side * 5, to: side * 11)
-        context.inside(cushion) { $0.shade(under: shell, coal.deep.opacity(0.7), drop: Vec(0, 1), width: 6) }
+        context.inside(cushion) { context in
+            if let tones { context.glow(tones.base.opacity(0.5), at: pt(side * -3, 15), 13, 9) }
+            context.shade(under: shell, coal.deep.opacity(0.7), drop: Vec(0, 1), width: 6)
+        }
         context.fill(shell, from: rose.base.color, to: rose.deep.color, y: -14, 13)
         let face = Path(ellipseAt: pt(side * 11, 0), 8, 15.5)
         context.fill(face, with: .radialGradient(rose.gradient, center: pt(side * 11 - 3, -7), startRadius: 0, endRadius: 24))

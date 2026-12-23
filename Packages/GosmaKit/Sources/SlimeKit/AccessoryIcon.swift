@@ -30,7 +30,9 @@ public struct AccessoryIcon: View {
         let frame = BodyFrame.resting
         switch item {
         case .hat(let hat):
-            let art = HatArt(hat, frame: frame, physics: HatPhysics(), tones: nil, time: 0)
+            // On a slimmer head the cups come out larger.
+            let head = hat == .headphones ? BodyFrame(outline: frame.outline.map { $0 * Vec(0.78, 1) }) : frame
+            let art = HatArt(hat, frame: head, physics: HatPhysics(), tones: nil, time: 0)
             art.drawBehind(in: context)
             art.drawFront(in: context)
         case .eyewear(let eyewear):
@@ -54,14 +56,14 @@ public struct AccessoryIcon: View {
     private var room: CGRect? {
         switch item {
         case .hat(.none), .eyewear(.none), .neckwear(.none): nil
-        case .hat(.sprout): CGRect(x: -28, y: -148, width: 64, height: 56)
+        case .hat(.sprout): CGRect(x: -27, y: -145, width: 68, height: 56)
         case .hat(.crown): CGRect(x: -36, y: -134, width: 72, height: 50)
         case .hat(.partyHat): CGRect(x: -40, y: -162, width: 84, height: 78)
         case .hat(.beanie): CGRect(x: -52, y: -142, width: 104, height: 76)
         case .hat(.wizard): CGRect(x: -50, y: -158, width: 100, height: 80)
         case .hat(.bow): CGRect(x: -9, y: -124, width: 68, height: 60)
         case .hat(.halo): CGRect(x: -46, y: -152, width: 92, height: 54)
-        case .hat(.headphones): CGRect(x: -85, y: -117, width: 170, height: 90)
+        case .hat(.headphones): CGRect(x: -72, y: -117, width: 144, height: 90)
         case .eyewear(.monocle): CGRect(x: 0, y: -22, width: 50, height: 58)
         case .eyewear: CGRect(x: -52, y: -24, width: 104, height: 48)
         case .neckwear(.bowtie): CGRect(x: -30, y: -36, width: 60, height: 38)

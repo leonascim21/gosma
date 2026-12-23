@@ -71,15 +71,16 @@ extension Path {
         closeSubpath()
     }
 
-    /// Catmull-Rom through every point, open.
-    init(smoothly points: [Vec]) {
+    /// Bends evenly past `points` from the first to the last, without passing through those between.
+    init(bending points: [Vec]) {
         self.init()
-        guard let first = points.first else { return }
+        guard let first = points.first, let last = points.last else { return }
         move(to: first.point)
         for i in points.indices.dropFirst() {
             let start = points[i - 1], end = points[i]
-            let previous = points[max(i - 2, 0)], next = points[min(i + 1, points.count - 1)]
-            addCurve(to: end.point, control1: (start + (end - previous) / 6).point, control2: (end - (next - start) / 6).point)
+            let next = i + 1 < points.count ? points[i + 1] : last
+            let stop = i + 1 < points.count ? (start + end * 4 + next) / 6 : last
+            addCurve(to: stop.point, control1: mix(start, end, 1 / 3).point, control2: mix(start, end, 2 / 3).point)
         }
     }
 
