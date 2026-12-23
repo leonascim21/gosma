@@ -4,7 +4,7 @@ import SwiftUI
 extension HatArt {
     /// Goo pulled up around the stem. It leaves the outline of the head smoothly on both sides.
     var swelling: Path {
-        let outline = frame.outline, count = outline.count
+        let outline = frame.spots, count = outline.count
         let left = outline[count - 2], right = outline[2]
         let up = Vec(0, -1).rotated(by: rootAngle), across = up.perpendicular, crest = frame.headTop + up * 7
         var swelling = Path()

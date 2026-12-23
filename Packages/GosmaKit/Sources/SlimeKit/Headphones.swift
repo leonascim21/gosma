@@ -21,9 +21,9 @@ extension HatArt {
 
     /// Over the head from ear to ear, `gap` away from the goo and a little more at its shoulders.
     private func arch(_ gap: Double) -> [Vec] {
-        let count = frame.outline.count
+        let count = frame.spots.count
         return stride(from: -4, through: 4, by: 2).map { index in
-            func at(_ i: Int) -> Vec { frame.outline[(i + count) % count] }
+            func at(_ i: Int) -> Vec { frame.spots[(i + count) % count] }
             let along = at(index + 2) - at(index - 2)
             return at(index) - along.perpendicular / max(along.length, 0.001) * (gap + Double(abs(index)) * 0.4)
         }

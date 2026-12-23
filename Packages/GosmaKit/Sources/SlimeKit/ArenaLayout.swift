@@ -4,7 +4,7 @@ import SwiftUI
 /// Fits the fight into whatever size the view gets. The camera eases back for the jump, so
 /// resting slimes can be as large as the space allows and the apex still fits.
 struct ArenaLayout {
-    static let home = 84.0
+    static let home = 92.0
     /// Half the floor, with room for a puddle on each side.
     static let halfWidth = home + 113
     private static let footroom = 18.0
@@ -16,7 +16,7 @@ struct ArenaLayout {
         let hat = max(Self.height(of: left), Self.height(of: right))
         let across = size.width / (Self.halfWidth * 2)
         restingScale = min(across, size.height / (122 + hat + Self.footroom))
-        leapingScale = min(across, size.height / (280 + hat + Self.footroom))
+        leapingScale = min(across, size.height / (290 + hat + Self.footroom))
         let slack = size.height - (190 + hat + Self.footroom) * restingScale
         floor = CGPoint(x: size.width / 2, y: size.height - Self.footroom * restingScale - max(slack, 0) * 0.4)
     }

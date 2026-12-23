@@ -47,30 +47,47 @@ struct BodyShape: Sendable {
         for i in 1..<dense.count { lengths.append(lengths[i - 1] + (dense[i] - dense[i - 1]).length) }
 
         var cursor = 1
-        let even = (0..<Self.pointCount).map { index in
+        points = (0..<Self.pointCount).map { index in
             let distance = lengths.last! * Double(index) / Double(Self.pointCount)
             while lengths[cursor] < distance { cursor += 1 }
             let span = lengths[cursor] - lengths[cursor - 1]
             return mix(dense[cursor - 1], dense[cursor], span > 0 ? (distance - lengths[cursor - 1]) / span : 0)
         }
-        points = even.indices.map { index in
-            let along = even[(index + 1) % Self.pointCount] - even[(index + Self.pointCount - 1) % Self.pointCount]
-            let lumpy = even[index] - along.perpendicular / along.length * Self.lump(at: index)
-            return Vec(lumpy.x, min(lumpy.y, 8))
+    }
+}
+
+/// The uneven edge of the goo, laid over the smooth jelly so the lumps can be finer than what
+/// wobbles. They are tied to spots on the jelly and travel with it as it squashes, jumps and melts.
+enum BodySkin {
+    /// Points on the skin for each point of the jelly.
+    static let detail = 4
+
+    static func over(_ jelly: [Vec]) -> [Vec] {
+        let count = jelly.count, across = jelly.map(\.x), down = jelly.map(\.y)
+        let width = across.max()! - across.min()!, height = down.max()! - down.min()!
+        // Goo squeezed thin has no room for full lumps.
+        let room = min(width / 130, height / 90).clamped(to: 0.25...1)
+        return lumps.indices.map { index in
+            let i = index / detail, t = Double(index % detail) / Double(detail)
+            let a = jelly[(i + count - 1) % count], b = jelly[i], c = jelly[(i + 1) % count], d = jelly[(i + 2) % count]
+            let linear = c - a, square = a * 2 - b * 5 + c * 4 - d, cube = b * 3 - a - c * 3 + d
+            let point = (b * 2 + linear * t + square * (t * t) + cube * (t * t * t)) * 0.5
+            let along = linear + square * (2 * t) + cube * (3 * t * t)
+            return point - along.perpendicular / max(along.length, 0.001) * (lumps[index] * room)
         }
     }
 
-    /// Soft bulges around the edge, no two alike: which point they sit at, how far they reach out and
-    /// how broad they are. Tied to points rather than to a shape, so they stay put while the slime
-    /// squashes, jumps and melts.
+    /// No two alike: which point of the jelly each sits at, how far it reaches out and how broad it is.
     private static let bulges: [(at: Double, reach: Double, breadth: Double)] = [
-        (3.0, 3.4, 1.2), (7.2, 6.4, 1.25), (11.3, 5.0, 1.0), (14.8, 5.6, 1.1), (18.2, 6.4, 1.05), (21.6, 4.6, 0.95),
-        (24.4, 5.8, 0.95), (27.3, 5.4, 1.05), (31.2, 5.6, 1.2), (35.4, 6.0, 1.45),
+        (1.8, 5.5, 0.7), (5.1, 14.0, 1.25), (8.1, 6.0, 0.55), (9.8, 10.5, 0.7), (12.3, 14.0, 1.0),
+        (15.6, 9.5, 1.25), (18.0, 6.5, 0.55), (20.4, 10.5, 1.0), (22.6, 7.0, 0.55), (25.4, 9.0, 1.15),
+        (28.2, 13.5, 0.95), (30.7, 8.0, 0.55), (33.3, 14.5, 1.3), (36.0, 7.0, 0.55), (38.0, 7.5, 0.9),
     ]
 
-    private static func lump(at index: Int) -> Double {
-        bulges.reduce(-2.4) { sum, bulge in
-            let apart = abs(Double(index) - bulge.at), distance = min(apart, Double(pointCount) - apart) / bulge.breadth
+    private static let lumps: [Double] = (0..<BodyShape.pointCount * detail).map { index in
+        let spot = Double(index) / Double(detail), around = Double(BodyShape.pointCount)
+        return bulges.reduce(-5) { sum, bulge in
+            let apart = abs(spot - bulge.at), distance = min(apart, around - apart) / bulge.breadth
             return sum + bulge.reach * exp(-distance * distance / 2)
         }
     }
