@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Feedback.self) private var feedback
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
     var body: some View {
         @Bindable var model = model
@@ -30,6 +31,8 @@ struct RootView: View {
             // A rival can accept and give up between two syncs. Then there is nothing to begin.
             if duelOn != nil { feedback.play(model.match?.result == nil ? .start : .win) }
         }
+        .onChange(of: music, initial: true) { feedback.music = music }
+        .onChange(of: isVoiceOverOn) { feedback.updateMusic() }
         .onOpenURL { model.open($0) }
         .task(id: scenePhase) {
             switch scenePhase {
@@ -48,6 +51,13 @@ struct RootView: View {
     private var duelOn: String? {
         guard let match = model.match, !match.isPractice, match.rival != nil else { return nil }
         return match.duel.id
+    }
+
+    /// None on the pause screen: a quiet moment, and maybe in public.
+    private var music: Music {
+        guard scenePhase == .active, model.knock == nil else { return .silent }
+        guard let match = model.match, match.rival != nil, match.result == nil else { return .calm }
+        return .duel
     }
 
     @ViewBuilder private var screen: some View {

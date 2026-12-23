@@ -50,7 +50,8 @@ The simulator can't count minutes or show how all of this fits together:
 4. Stay in until the hit: the app is blocked again.
 5. Leave without telling anyone: the apps are blocked again about four minutes after the last minute of use.
 6. Set up both Shortcuts automations from the duel's menu and repeat. The guide's steps were written from published guides for iOS 26 and 27, so compare them with what Shortcuts shows.
-7. Play a practice duel with music on: the simulator has no haptics. The music goes on, the slimes keep quiet when the phone is on silent, and each hit is felt as it lands.
+7. Play a practice duel: the simulator has no haptics. Each hit is felt as it lands, every button is felt a little, and all sound stops when the phone is on silent.
+8. Start music in another app and come back: it goes on, and Gosma's own music stays out of its way until it ends. Plug in and unplug headphones, and take a call: Gosma's music comes back by itself.
 
 ## iOS limits that affect the game
 

@@ -10,7 +10,7 @@ Open `Gosma.xcodeproj` in Xcode 27, choose an iOS 26 simulator, and run. **Pract
 
 | Where | What |
 | --- | --- |
-| `App/` | SwiftUI screens, duel state and sync, sound and haptics |
+| `App/` | SwiftUI screens, duel state and sync, music, sound and haptics |
 | `MonitorExtension/` | Woken by Screen Time at each minute of use, records the hits |
 | `ShieldConfigExtension/`, `ShieldActionExtension/` | The screen over a blocked app, and its buttons |
 | `Widgets/` | The countdown on the Lock Screen and in the Dynamic Island |
