@@ -41,6 +41,9 @@ struct HatArt {
     /// 1 resting on the goo, 0 once it has left it.
     var contact: Double { 1 - smoothstep(4...26, -offset.y) }
 
+    /// 1 on a head, 0 on a puddle, where a full-size hat would swallow the face.
+    var room: Double { smoothstep(0.45...0.8, frame.stretchY) }
+
     /// How far down the forehead the hat reaches, in slime space. The face keeps below it.
     var brim: Double {
         switch hat {
@@ -57,7 +60,6 @@ struct HatArt {
     func drawBehind(in context: GraphicsContext) {
         switch hat {
         case .crown: worn(context, drawCrownBack)
-        case .partyHat: worn(context) { drawPartyRim(front: false, in: $0) }
         case .headphones: onHead(context, drawBand)
         default: break
         }
@@ -69,9 +71,9 @@ struct HatArt {
         let shade = tones.deep.opacity(0.75 * contact)
         switch hat {
         case .beanie: worn(context) { $0.shade(under: Path(beanieCuff.lower.front, closed: false), shade) }
-        case .crown: worn(context) { $0.shade(under: Path(crownBand.lower.front, closed: false), shade) }
+        case .crown: worn(context) { drawCrownContact(shade, in: $0) }
         case .partyHat: worn(context) { $0.shade(under: Path(partyEdge.front, closed: false), shade) }
-        case .wizard: worn(context) { $0.shade(under: Path(wizardFront, closed: false), shade, drop: Vec(2, 5), width: 16) }
+        case .wizard: worn(context) { $0.shade(under: Path(wizardFront, closed: false), shade, drop: Vec(2, 6), width: 20) }
         default: break
         }
     }

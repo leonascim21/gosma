@@ -2,15 +2,12 @@ import SwiftUI
 
 /// A soft felt hat: a wide brim around the head and a tall point that flops over.
 extension HatArt {
-    /// 1 on a head, 0 on a puddle, where a full-size brim would swallow the face.
-    private var wizardRoom: Double { smoothstep(0.45...0.8, frame.stretchY) }
-
     /// Where the point of the hat meets its brim, all around the head.
-    private var wizardSeat: Ring { frame.seat(halfWidth: mix(27, 35, wizardRoom)).grown(1.5, drop: 1) }
+    private var wizardSeat: Ring { frame.seat(halfWidth: mix(27, 35, room)).grown(1.5, drop: 1) }
 
     /// The outer edge of the brim: dips at the front and back, curls up at the sides.
     private func wizardEdge(from start: Double, to end: Double) -> [Vec] {
-        let seat = wizardSeat, room = wizardRoom
+        let seat = wizardSeat
         return (0...36).map { step in
             let turn = mix(start, end, Double(step) / 36)
             return seat.grown(mix(19, 25, room), drop: 1.5 * room - 3 * cos(2 * turn)).point(turn)
@@ -36,39 +33,54 @@ extension HatArt {
         }
     }
 
-    func drawWizard(in context: GraphicsContext) {
-        drawBrim(in: context)
-        let seat = wizardSeat, felt = Material.midnight, gold = Material.gold
-        let out = (seat.right - seat.left) / max(seat.half * 2, 0.001), up = -out.perpendicular
-        let sway = angle * 12 + sin(time * 1.6) * 1.2
+    /// Rings strung from the brim to the tip. All that is drawn on the point follows them.
+    private var wizardRings: [Ring] {
+        let seat = wizardSeat, sway = angle * 12 + sin(time * 1.6) * 1.2
+        let level = (seat.right - seat.left) / max(seat.half * 2, 0.001), up = -level.perpendicular
         func spine(_ climb: Double) -> Vec {
             let rest = 1 - climb, early = 3 * rest * rest * climb, late = 3 * rest * climb * climb, end = climb * climb * climb
-            return seat.center + out * (early * -7 + late * (3 + sway * 0.6) + end * (34 + sway)) + up * (early * 32 + late * 67 + end * 42)
+            return seat.center + level * (early * -8 + late * (14 + sway * 0.6) + end * (41 + sway)) + up * (early * 32 + late * 74 + end * 45)
         }
-        let cone = Cone(on: seat, spine: spine) { mix(seat.half, 2.5, pow($0, 0.76)) }
-        let outline = cone.outline
-        context.fill(outline, with: .color(felt.base.color))
-        context.inside(outline) { context in
-            context.roundOff(cone, light: felt.light.color, shade: felt.deep)
-            for (turn, climb, size) in [(2.05, 0.4, 5.8), (1.12, 0.32, 4.2), (1.5, 0.63, 3.8)] {
-                context.at(cone.point(turn, climb).point, angle: cone.ring(climb).angle * 0.3, scale: Vec(sin(turn), 1)) {
-                    $0.fill(.star(at: .zero, size, inner: 0.55, turn: 0.15), from: gold.light.color, to: gold.base.color, y: -size, size * 1.6)
+        return (0...40).map { step in
+            let climb = Double(step) / 40, along = spine(climb + 0.01) - spine(climb - 0.01)
+            // Level where it leaves the brim, square to the spine from there on.
+            let across = mix(level, along.perpendicular / max(along.length, 0.001), smoothstep(0...0.5, climb))
+            let half = mix(2.5, seat.half, pow(1 - climb, 1.5))
+            return Ring(left: spine(climb) - across * half, right: spine(climb) + across * half)
+        }
+    }
+
+    func drawWizard(in context: GraphicsContext) {
+        drawBrim(in: context)
+        let rings = wizardRings, felt = Material.midnight, gold = Material.gold
+        func seam(_ turn: Double) -> [CGPoint] { rings.map { $0.point(turn).point } }
+        let point = Path(rings[0].front + seam(0) + seam(.pi).reversed())
+        context.fill(point, with: .color(felt.base.color))
+        context.inside(point) { context in
+            context.shade(under: Path(seam(0), closed: false), felt.deep.opacity(0.9), drop: .zero, width: 44)
+            context.shade(under: Path(seam(.pi), closed: false), felt.deep.opacity(0.4), drop: .zero, width: 12)
+            context.shade(under: Path(seam(2.3), closed: false), felt.light.opacity(0.6), drop: .zero, width: 20)
+            for (turn, step, size) in [(2.05, 16, 5.6), (1.15, 13, 4.2), (1.45, 24, 3.8)] {
+                context.at(rings[step].point(turn).point, angle: rings[step].angle * 0.5, scale: Vec(sin(turn), 1)) { context in
+                    let star = Path.star(at: .zero, size, inner: 0.55)
+                    context.fill(star, with: .color(gold.light.color))
+                    context.line(star, gold.light.color, 1.6)
                 }
             }
         }
-        context.ball(spine(1).point, 4.8, .gold)
+        context.ball(rings[40].center.point, 5, .gold)
 
-        let lower = cone.ring(0).grown(0.8), upper = cone.ring(0.16).grown(0.8), band = Path(wrapping: upper, lower, bulge: 1)
+        let lower = rings[0].grown(0.5), upper = rings[7].grown(0.5), band = Path(wrapping: upper, lower, bulge: 1.5)
         context.fillBand(band, upper, lower, .gold)
-        let buckle = Path(roundedRect: CGRect(x: -8.5, y: -7.3, width: 17, height: 14), cornerRadius: 4.5)
+        let buckle = Path(roundedRect: CGRect(x: -9, y: -7.5, width: 18, height: 15), cornerRadius: 5)
         let clasp = mix(upper.point(.pi / 2), lower.point(.pi / 2), 0.5).point
         context.inside(band) { context in
             context.roundOff(band, around: lower, .gold)
-            context.at(clasp, angle: seat.angle) { $0.shade(under: buckle, gold.deep.opacity(0.95), drop: Vec(0.5, 0.9), width: 5) }
+            context.at(clasp, angle: lower.angle) { $0.shade(under: buckle, gold.deep.opacity(0.9), drop: Vec(0.8, 1), width: 4) }
         }
-        context.at(clasp, angle: seat.angle) { context in
-            context.fill(buckle, gold.gradient, from: pt(-5, -9), to: pt(9, 14))
-            context.fill(Path(roundedRect: CGRect(x: -4.8, y: -3.8, width: 9.6, height: 7), cornerRadius: 2.2), with: .color(felt.deep.color))
+        context.at(clasp, angle: lower.angle) { context in
+            context.fill(buckle, Gradient(colors: [Material.cream.light.color, gold.light.color, gold.base.color]), from: pt(-6, -9), to: pt(7, 10))
+            context.fill(Path(roundedRect: CGRect(x: -5.2, y: -3.9, width: 10.4, height: 7.8), cornerRadius: 2.6), with: .color(felt.deep.color))
         }
     }
 }
