@@ -63,6 +63,19 @@ struct RecordCodingTests {
         #expect(fighter.hits.map(\.damage) == [1, 10, 100])
     }
 
+    @Test(arguments: ["1e300", "-1e300"])
+    func `impossible dates are brought back to ones that can be shown`(date: String) throws {
+        let fighter = try decode(#"{"id":"\#(UUID())","forfeitedAt":\#(date),"hits":[{"id":"a","date":\#(date),"damage":10}]}"#)
+        for found in [fighter.forfeitedAt, fighter.hits.first?.date] {
+            #expect(RecordCoding.plausible.contains(try #require(found)))
+        }
+    }
+
+    @Test func `a record far bigger than any duel is refused`() {
+        let name = String(repeating: "a", count: RecordCoding.maxPayload)
+        #expect(throws: DuelServiceError.self) { try decode(#"{"id":"\#(UUID())","name":"\#(name)"}"#) }
+    }
+
     @Test func `the number of hits is capped, keeping the earliest`() throws {
         let hits = (0..<500).reversed().map { #"{"id":"\#($0)","date":\#($0),"damage":1}"# }.joined(separator: ",")
         let fighter = try decode(#"{"id":"\#(UUID())","hits":[\#(hits)]}"#)

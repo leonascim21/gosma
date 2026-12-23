@@ -33,19 +33,29 @@ struct CloudKitDuelServiceTests {
     }
 
     @Test func `a taken code is never reused`() async throws {
-        let codes = Mutex(["AAAAAA", "AAAAAA", "BBBBBB"])
+        let codes = Mutex(["AAAAAAAA", "AAAAAAAA", "BBBBBBBB"])
         let service = CloudKitDuelService(
             store: Phone(cloud: cloud, user: "ana"),
             makeCode: { codes.withLock { $0.removeFirst() } }, sleep: { _ in }
         )
         let first = try await service.create(rules: rules, host: ana)
         let second = try await service.create(rules: rules, host: bia)
-        #expect(first.id == "AAAAAA")
-        #expect(second.id == "BBBBBB")
-        #expect(try await service.fetch(code: "AAAAAA").host == ana)
+        #expect(first.id == "AAAAAAAA")
+        #expect(second.id == "BBBBBBBB")
+        #expect(try await service.fetch(code: "AAAAAAAA").host == ana)
     }
 
-    @Test(arguments: ["", "abc", "ZZZZZZ"])
+    @Test func `a code whose seat is already taken is skipped`() async throws {
+        let codes = Mutex(["AAAAAAAA", "BBBBBBBB"])
+        try await cloud.save(RecordCoding.newFighter(bia, code: "AAAAAAAA", side: .guest), by: "mallory")
+        let service = CloudKitDuelService(
+            store: Phone(cloud: cloud, user: "ana"),
+            makeCode: { codes.withLock { $0.removeFirst() } }, sleep: { _ in }
+        )
+        #expect(try await service.create(rules: rules, host: ana).id == "BBBBBBBB")
+    }
+
+    @Test(arguments: ["", "abc", "ZZZZZZZZ"])
     func `codes that lead nowhere are not found`(code: String) async {
         await #expect(throws: DuelServiceError.notFound) { try await service(for: "ana").fetch(code: code) }
     }
@@ -125,6 +135,17 @@ struct CloudKitDuelServiceTests {
         #expect(host.name == "Aninha")
     }
 
+    @Test func `a rival's unreadable record does not stop mine from being saved`() async throws {
+        let code = try await service(for: "ana").create(rules: rules, host: ana).id
+        _ = try await service(for: "bia").join(code: code, as: bia)
+        await cloud.overwritePayload(of: "\(code)-guest", with: Data("junk".utf8))
+        let saves = await cloud.saveCount
+        var hurt = ana
+        hurt.merge([hit("1")])
+        try await service(for: "ana").publish(hurt, side: .host, code: code)
+        #expect(await cloud.saveCount == saves + 1)
+    }
+
     @Test func `a forfeit cannot be taken back`() async throws {
         let code = try await service(for: "ana").create(rules: rules, host: ana).id
         var fighter = ana
@@ -177,7 +198,24 @@ struct CloudKitDuelServiceTests {
     @Test func `an unanswered invite disappears, and cancelling twice is fine`() async throws {
         let code = try await service(for: "ana").create(rules: rules, host: ana).id
         try await service(for: "ana").cancel(code: code)
-        #expect(await cloud.names.isEmpty)
+        #expect(await cloud.names == ["\(code)-guest"]) // Our own, empty: it keeps everyone else out.
+        try await service(for: "ana").cancel(code: code)
+        await #expect(throws: DuelServiceError.notFound) { try await service(for: "bia").fetch(code: code) }
+        await #expect(throws: DuelServiceError.notFound) { try await service(for: "bia").join(code: code, as: bia) }
+    }
+
+    @Test func `a rival who sits down during the cancel keeps the duel`() async throws {
+        let code = try await service(for: "ana").create(rules: rules, host: ana).id
+        await cloud.beforeNextSave { [bia] in _ = try await service(for: "bia").join(code: code, as: bia) }
+        await #expect(throws: DuelServiceError.alreadyTaken) { try await service(for: "ana").cancel(code: code) }
+        #expect(try await service(for: "ana").fetch(code: code).phase == .active)
+    }
+
+    @Test func `a cancel whose answer got lost still closes the invite`() async throws {
+        let code = try await service(for: "ana").create(rules: rules, host: ana).id
+        await cloud.loseNextAnswer()
+        await #expect(throws: DuelServiceError.offline) { try await service(for: "ana").cancel(code: code) }
+        await #expect(throws: DuelServiceError.notFound) { try await service(for: "bia").join(code: code, as: bia) }
         try await service(for: "ana").cancel(code: code)
     }
 
