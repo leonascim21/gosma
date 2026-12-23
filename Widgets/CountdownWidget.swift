@@ -9,11 +9,11 @@ import WidgetKit
 struct CountdownWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CountdownAttributes.self) { context in
-            LockScreenCountdown(attributes: context.attributes, state: context.state)
+            LockScreenCountdown(attributes: context.attributes, state: context.state.shown(isStale: context.isStale))
                 .activityBackgroundTint(.white)
                 .activitySystemActionForegroundColor(.black)
         } dynamicIsland: { context in
-            let state = context.state
+            let state = context.state.shown(isStale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     SlimePortrait(look: context.attributes.look, mood: state.mood)
@@ -22,6 +22,7 @@ struct CountdownWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     Clock(state: state)
                         .font(.system(size: 38, weight: .bold, design: .rounded))
+                        .multilineTextAlignment(.trailing)
                         .frame(maxHeight: .infinity)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -38,6 +39,7 @@ struct CountdownWidget: Widget {
             } compactTrailing: {
                 Clock(state: state)
                     .font(.system(.body, design: .rounded, weight: .semibold))
+                    .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 52)
             } minimal: {
                 SlimePortrait(look: context.attributes.look, mood: state.mood).frame(width: 24, height: 24)
@@ -93,10 +95,16 @@ private struct Clock: View {
     let state: CountdownAttributes.ContentState
 
     var body: some View {
-        Text(timerInterval: state.start...state.end, pauseTime: state.pausedAt, countsDown: true)
+        text
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+    }
+
+    private var text: Text {
+        guard let paused = state.pausedAt else { return Text(timerInterval: state.start...state.end, countsDown: true) }
+        // `pauseTime` freezes a countdown at the time used, not the time left.
+        return Text(Duration.seconds(max(0, state.end.timeIntervalSince(paused))), format: .time(pattern: .minuteSecond))
     }
 }
 
@@ -120,11 +128,21 @@ private struct LeaveButton: View {
 private extension CountdownAttributes.ContentState {
     var mood: SlimeMood { pausedAt == nil ? .worried : .idle }
 
+    /// iOS draws a paused countdown again when it goes stale, which is the moment the timer is full.
+    func shown(isStale: Bool) -> Self {
+        guard isStale, pausedAt != nil else { return self }
+        var full = self
+        full.pausedAt = start
+        full.refillsAt = nil
+        return full
+    }
+
     /// Has to stay true at 0:00 and after the player leaves, because nothing can change it then.
     func caption(damage: Int) -> String {
         if let refillsAt {
-            return "Stay out until \(refillsAt.formatted(date: .omitted, time: .shortened)) to refill"
+            return "Stay out until \(refillsAt.roundedUpToMinute.formatted(date: .omitted, time: .shortened)) to refill"
         }
+        if pausedAt != nil { return "Your timer is full again" }
         return "Then −\(damage) health if you’re still in"
     }
 }

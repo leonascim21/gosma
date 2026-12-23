@@ -61,6 +61,10 @@ struct PauseView: View {
         .background(.white)
         .animation(.settle, value: isIn)
         .task { await takeABreath() }
+        .onChange(of: model.screenTime.timer?.pass == nil) { _, isOver in
+            // Nobody went in, and the apps are blocked again.
+            if isOver, isIn { model.knock = nil }
+        }
         .accessibilityAddTraits(.isModal)
     }
 
@@ -96,7 +100,7 @@ struct PauseView: View {
 
     private func advice(at now: Date) -> String {
         if let refill = model.screenTime.timer?.refillsAt(from: now) {
-            return "Stay out until \(refill.asClock) and you get all \(match.rules.minutesPerHit) back."
+            return "Stay out until \(refill.asClock) and it refills."
         }
         return "Then your slime loses \(match.rules.damagePerHit) health."
     }

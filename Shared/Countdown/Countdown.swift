@@ -47,10 +47,12 @@ nonisolated enum Countdown {
     /// Stops the clock but stays on screen: iOS also reports an app as closed when Control Center opens.
     static func pause(for timer: DamageTimer, at now: Date = .now) async {
         let refill = now + Double(timer.rules.cooldownMinutes) * 60
+        // From the timer, not from the screen: the clock also ran while the player was elsewhere.
+        let end = now + timer.secondsLeft(at: now)
+        let state = CountdownAttributes.ContentState(
+            start: end - Double(timer.rules.minutesPerHit) * 60, end: end, pausedAt: now, refillsAt: refill
+        )
         for activity in shown {
-            var state = activity.content.state
-            state.pausedAt = min(now, state.end)
-            state.refillsAt = refill
             await activity.update(ActivityContent(state: state, staleDate: refill))
         }
     }

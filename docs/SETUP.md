@@ -1,6 +1,6 @@
 # Running Gosma on a real iPhone
 
-The simulator is fine for looking at the screens and for practice mode. A real duel needs iPhones: Screen Time doesn't count minutes in the simulator.
+The simulator is fine for looking at the screens and for practice mode. It also blocks apps and runs the countdown: launch a Debug build with `-screen live` for a duel against nobody. A real duel needs iPhones: Screen Time doesn't count minutes in the simulator.
 
 ## What you need
 
@@ -42,7 +42,7 @@ The Family Controls capability that Xcode adds only covers development. To distr
 
 ## Check on a real iPhone
 
-None of this can run in the simulator:
+The simulator can't count minutes or show how all of this fits together:
 
 1. Start a duel, open a chosen app, and tap **Open anyway**. From iOS 26.5 Gosma opens by itself; before that, a notification leads there.
 2. Confirm. The countdown shows up, and the app opens without a block.

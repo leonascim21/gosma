@@ -38,7 +38,7 @@ private struct BlockWords {
             title = "Splat! −\(timer.rules.damagePerHit) health"
             subtitle = "Your slime just got hit. Another \(left) min costs \(timer.rules.damagePerHit) more."
         } else if let refill = timer.refillsAt(from: now) {
-            let time = refill.formatted(Date.FormatStyle(date: .omitted, time: .shortened))
+            let time = refill.roundedUpToMinute.formatted(Date.FormatStyle(date: .omitted, time: .shortened))
             subtitle = "\(left) min in here until your next hit. Stay out until \(time) and the timer is full again."
         } else {
             subtitle = "\(left) min in here costs \(timer.rules.damagePerHit) health."

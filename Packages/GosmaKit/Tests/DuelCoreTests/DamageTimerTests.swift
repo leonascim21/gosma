@@ -33,6 +33,16 @@ private func at(_ minutes: Double) -> Date { noon + minutes * 60 }
         if case .hit = reaction { true } else { false }
     }
 
+    @Test func `whoever comes back at the time shown finds a full timer`() {
+        timer.openPass(at: at(0))
+        use(1...14, from: 0)
+        timer.leave(at: at(14.8))
+        let shown = timer.refillsAt(from: at(15))!.roundedUpToMinute
+        #expect(shown == at(45))
+        #expect(shown.roundedUpToMinute == shown)
+        #expect(timer.minutesLeft(at: shown) == 15)
+    }
+
     // MARK: The countdown keeps its place
 
     @Test func `fourteen minutes in, leaving and coming back leaves one minute`() {

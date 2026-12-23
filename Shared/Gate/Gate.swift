@@ -87,10 +87,12 @@ nonisolated struct Gate {
     }
 
     private func close() {
-        block()
-        // Let in by another process in the meantime.
-        if store.timer()?.pass != nil { return unblock() }
-        center.stopMonitoring()
+        if store.timer() != nil { block() }
+        // Read again: another process may have let the player in, or ended the duel, in the meantime.
+        // Without a duel nothing may stay blocked. "I'm out" can outlive the duel it was for.
+        let timer = store.timer()
+        if timer?.pass == nil { center.stopMonitoring() }
+        if timer == nil || timer?.pass != nil { unblock() }
     }
 
     // MARK: Counting

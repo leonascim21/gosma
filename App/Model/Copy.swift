@@ -35,8 +35,8 @@ extension Date {
 }
 
 extension Date {
-    /// "3:42 PM"
-    var asClock: String { formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .unitedStates)) }
+    /// "3:42 PM", never earlier than the real time.
+    var asClock: String { roundedUpToMinute.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .unitedStates)) }
 }
 
 extension DuelRules {

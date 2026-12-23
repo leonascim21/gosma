@@ -265,3 +265,8 @@ public struct DamageTimer: Codable, Hashable, Sendable {
         return .later(pass.expiresAt)
     }
 }
+
+public extension Date {
+    /// For showing a time without its seconds: whoever comes back at that minute isn't too early.
+    var roundedUpToMinute: Date { Date(timeIntervalSinceReferenceDate: (timeIntervalSinceReferenceDate / 60).rounded(.up) * 60) }
+}

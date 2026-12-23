@@ -33,6 +33,8 @@ extension AppModel {
 
     private func syncOnce() async {
         do {
+            // Never leave apps blocked for a duel this phone no longer knows.
+            if let timer = screenTime.timer, timer.duelID != match?.duel.id { screenTime.stopMonitoring() }
             await screenTime.refresh()
             collectHits()
             if let match, !match.isPractice {
@@ -62,6 +64,7 @@ extension AppModel {
     /// Apps are only blocked, and minutes only count, while both players are in: watching starts at the first sync
     /// that sees the rival and stops with the duel.
     private func updateTracking() {
+        collectHits() // The last one may have landed while we were on the network, and ended the duel.
         guard let match, !match.isPractice else { return }
         switch match.duel.phase {
         case .waitingForRival:
