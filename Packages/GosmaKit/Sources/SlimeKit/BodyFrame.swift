@@ -2,22 +2,30 @@ import SwiftUI
 
 /// Where things attach to the goo right now, derived from the deformed outline.
 struct BodyFrame: Sendable {
-    var outline: [Vec]
-    /// Best-fit linear map from the resting gumdrop to the current outline.
+    /// The edge as drawn, lumps and all.
+    let outline: [Vec]
+    /// The smooth jelly under it.
+    let jelly: [Vec]
+    /// The outline at each point of the jelly.
+    let spots: [Vec]
+    /// Best-fit linear map from the resting gumdrop to the current jelly.
     private(set) var axisX: Vec
     private(set) var axisY: Vec
     private var center: Vec
     private(set) var headTop: Vec
     private(set) var headAngle: Double
 
-    static let resting = BodyFrame(outline: BodyShape.gumdrop.points)
+    static let resting = BodyFrame(jelly: BodyShape.gumdrop.points)
 
-    init(outline: [Vec]) {
+    init(jelly: [Vec]) {
+        self.jelly = jelly
+        let outline = BodySkin.over(jelly)
         self.outline = outline
+        spots = stride(from: 0, to: outline.count, by: BodySkin.detail).map { outline[$0] }
         let rest = Rest.shared
-        let center = outline.reduce(.zero, +) / Double(outline.count)
+        let center = jelly.reduce(.zero, +) / Double(jelly.count)
         var xx = 0.0, xy = 0.0, yx = 0.0, yy = 0.0
-        for (point, reference) in zip(outline, rest.centered) {
+        for (point, reference) in zip(jelly, rest.centered) {
             let local = point - center
             xx += local.x * reference.x; xy += local.x * reference.y
             yx += local.y * reference.x; yy += local.y * reference.y
@@ -27,9 +35,9 @@ struct BodyFrame: Sendable {
         axisY = Vec(xx * inverse.xy + xy * inverse.yy, yx * inverse.xy + yy * inverse.yy)
         self.center = center
 
-        let count = outline.count
-        headTop = (outline[count - 1] + outline[0] * 2 + outline[1]) / 4
-        let across = outline[3] - outline[count - 3]
+        let count = jelly.count
+        headTop = (spots[count - 1] + spots[0] * 2 + spots[1]) / 4
+        let across = jelly[3] - jelly[count - 3]
         headAngle = atan2(across.y, across.x)
     }
 
@@ -45,7 +53,7 @@ struct BodyFrame: Sendable {
 
     /// Left and right edges of the body at the height of the resting outline's `restY`.
     func sides(at restY: Double) -> (left: Vec, right: Vec) {
-        let rest = BodyShape.gumdrop.points, half = rest.count / 2
+        let rest = Rest.shared.outline, half = rest.count / 2
         func edge(_ indices: some Sequence<Int>) -> Vec {
             for i in indices {
                 let next = (i + 1) % rest.count
@@ -71,9 +79,10 @@ struct BodyFrame: Sendable {
     }
 
     /// Where the head is just wide enough to fill something `halfWidth` across: how far down a hat slides.
+    /// A slime stretched thin is never that wide, and the hat stops above its face.
     func seat(halfWidth: Double) -> Ring {
-        let count = outline.count, last = 14
-        func chord(_ i: Int) -> Ring { i == 0 ? Ring(left: headTop, right: headTop) : Ring(left: outline[count - i], right: outline[i]) }
+        let count = spots.count, last = 6
+        func chord(_ i: Int) -> Ring { i == 0 ? Ring(left: headTop, right: headTop) : Ring(left: spots[count - i], right: spots[i]) }
         var above = chord(0)
         for i in 1...last {
             let below = chord(i)
@@ -99,12 +108,14 @@ struct BodyFrame: Sendable {
         static let shared = Rest()
         let center: Vec
         let centered: [Vec]
+        let outline: [Vec]
         let inverse: (xx: Double, xy: Double, yy: Double)
 
         init() {
             let points = BodyShape.gumdrop.points
             let center = points.reduce(.zero, +) / Double(points.count)
             self.center = center
+            outline = BodySkin.over(points)
             centered = points.map { $0 - center }
             var xx = 0.0, xy = 0.0, yy = 0.0
             for point in centered { xx += point.x * point.x; xy += point.x * point.y; yy += point.y * point.y }

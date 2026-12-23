@@ -46,7 +46,7 @@ struct SlimeCharacter: Sendable {
         time = seed * 1.7
         face = FaceState(mood: mood)
         body = SoftBody(pose: BodyPose(melt: mood == .knockedOut ? 1 : 0))
-        frame = BodyFrame(outline: body.points)
+        frame = BodyFrame(jelly: body.points)
         hat = HatPhysics(frame: frame)
     }
 
@@ -92,7 +92,7 @@ struct SlimeCharacter: Sendable {
         rootVelocity = velocity
 
         body.step(pose: pose, push: push, floor: pose.air > 0.5 ? nil : 8)
-        frame = BodyFrame(outline: body.points)
+        frame = BodyFrame(jelly: body.points)
         hat.step(frame: frame, push: push, dt: dt)
         face.step(mood: shownMood, facing: facing, lookAt: direction.lookAt, time: time, seed: seed, dt: dt)
     }

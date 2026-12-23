@@ -28,7 +28,7 @@ struct NeckwearArt {
         self.chin = chin + 6.5 * melt
         self.sway = sway * (1 - melt)
         squash = Vec(1, frame.stretchY.clamped(to: 0.7...1.08))
-        floor = min(frame.bounds.max.y, frame.outline[frame.outline.count / 2].y + 1) + 2 * melt
+        floor = min(frame.bounds.max.y, frame.spots[frame.spots.count / 2].y + 1) + 2 * melt
         front = mix(.pi / 2 - 0.14 * facing, 1.0, melt)
     }
 

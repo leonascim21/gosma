@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The room a single slime needs, hat and hop included, so every look keeps the same scale.
 enum SlimeStage {
-    static let width = 172.0
+    static let width = 208.0
     static let headroom = 172.0
     static let footroom = 18.0
 

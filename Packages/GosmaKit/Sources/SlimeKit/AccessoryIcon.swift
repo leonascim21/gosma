@@ -31,7 +31,7 @@ public struct AccessoryIcon: View {
         switch item {
         case .hat(let hat):
             // On a slimmer head the cups come out larger.
-            let head = hat == .headphones ? BodyFrame(outline: frame.outline.map { $0 * Vec(0.78, 1) }) : frame
+            let head = hat == .headphones ? BodyFrame(jelly: frame.jelly.map { $0 * Vec(0.78, 1) }) : frame
             let art = HatArt(hat, frame: head, physics: HatPhysics(), tones: nil, time: 0)
             art.drawBehind(in: context)
             art.drawFront(in: context)
@@ -39,7 +39,7 @@ public struct AccessoryIcon: View {
             EyewearArt(eyewear, facing: 0, head: .alone).draw(in: context)
         case .neckwear(let neckwear):
             // Fitted to a slimmer neck, so the pendant doesn't end up tiny in a small cell.
-            let slim = BodyFrame(outline: frame.outline.map { $0 * Vec(0.55, 1) })
+            let slim = BodyFrame(jelly: frame.jelly.map { $0 * Vec(0.55, 1) })
             NeckwearArt(neckwear, frame: slim, tones: nil).draw(in: context, on: nil)
         }
     }

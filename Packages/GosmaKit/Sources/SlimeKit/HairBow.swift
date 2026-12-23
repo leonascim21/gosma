@@ -4,10 +4,10 @@ import SwiftUI
 extension HatArt {
     /// The spot under the knot, how the head slopes there, and the bow's size.
     private var pin: (spot: Vec, angle: Double, size: Double) {
-        let slope = frame.outline[4] - frame.outline[1], along = slope / max(slope.length, 0.001)
+        let slope = frame.spots[4] - frame.spots[1], along = slope / max(slope.length, 0.001)
         // Smaller and higher on a puddle, whose eyes are right below it.
         let room = smoothstep(0.45...0.8, frame.stretchY)
-        let spot = mix(frame.outline[2], frame.outline[3], 0.35) + along.perpendicular * mix(1, 5, room)
+        let spot = mix(frame.spots[2], frame.spots[3], 0.35) + along.perpendicular * mix(1, 5, room)
         return (spot, atan2(slope.y, slope.x) * 0.8, mix(0.7, 1, room))
     }
 
