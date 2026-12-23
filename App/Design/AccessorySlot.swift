@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One option in the slime editor's grid.
+/// One option in the slime editor's grid. Dressing up has a sound of its own.
 struct AccessorySlot<Icon: View>: View {
     let name: String
     let isSelected: Bool
@@ -8,7 +8,7 @@ struct AccessorySlot<Icon: View>: View {
     @ViewBuilder let icon: Icon
 
     var body: some View {
-        Button(action: select) {
+        TapButton(effect: nil, action: select) {
             RoundedRectangle(cornerRadius: 18)
                 .fill(.fog)
                 .aspectRatio(1, contentMode: .fit)

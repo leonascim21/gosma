@@ -219,7 +219,7 @@ private struct TimerStatus: View {
                 let left = timer.minutesLeft(at: timeline.date)
                 if timer.isIn {
                     Notice(text: "You’re in. Next hit in \(left) min.", font: .label, announces: false) {
-                        TextLink("I’m out") { Task { await model.screenTime.leave() } }
+                        TextLink("I’m out", effect: .close) { Task { await model.screenTime.leave() } }
                     }
                 } else {
                     let advice = timer.refillAdvice(at: timeline.date)
@@ -257,14 +257,14 @@ private struct SetupOffer: View {
                             canAskForAlerts = false
                         }
                     }
-                    TextLink("No thanks") { hasDeclinedAlerts = true }
+                    TextLink("No thanks", effect: .close) { hasDeclinedAlerts = true }
                 }
             }
         } else if canAskForAlerts != nil, !hasDeclinedShortcuts, !model.screenTime.hasRun(.opened) {
             Notice(text: "Have Gosma step in by itself, with Shortcuts.", announces: false) {
                 HStack(spacing: 16) {
                     TextLink("Set up") { model.sheet = .shortcuts }
-                    TextLink("No thanks") { hasDeclinedShortcuts = true }
+                    TextLink("No thanks", effect: .close) { hasDeclinedShortcuts = true }
                 }
             }
         }
@@ -295,15 +295,19 @@ struct PracticeControls: View {
 
     @ViewBuilder private func buttons(_ rival: String) -> some View {
         let time = match.rules.minutesPerHit.asSpokenScreenTime
-        Button("You", action: scroll)
+        // An attack is heard right away, unless it has to wait for the one before.
+        let attack: Effect? = match.pendingSteps.isEmpty ? nil : .click
+        TapButton("You", effect: opensPause ? .click : attack, action: scroll)
             .accessibilityLabel("You just spent \(time) scrolling")
-        Button(rival) { model.simulateHit(on: match.side.opponent) }
+        TapButton(rival, effect: attack) { model.simulateHit(on: match.side.opponent) }
             .accessibilityLabel("\(rival) just spent \(time) scrolling")
     }
 
     /// The first time, the player meets the pause that a real duel puts in the way. Only once: they came to see a fight.
+    private var opensPause: Bool { match.me.hits.isEmpty && !hasSeenPause }
+
     private func scroll() {
-        if match.me.hits.isEmpty, !hasSeenPause {
+        if opensPause {
             hasSeenPause = true
             model.knock = .init()
         } else {

@@ -39,7 +39,7 @@ struct AppsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Button {
+            TapButton {
                 Task { await picking.start(model.screenTime) }
             } label: {
                 ViewThatFits(in: .horizontal) {

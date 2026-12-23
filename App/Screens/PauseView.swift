@@ -42,14 +42,15 @@ struct PauseView: View {
         } actions: {
             if let failure { Notice(text: failure) }
             if isIn, match.isPractice {
-                Button("Skip \(match.rules.minutesPerHit.asScreenTime)") {
+                // The attack is next, and loud enough.
+                TapButton("Skip \(match.rules.minutesPerHit.asScreenTime)", effect: nil) {
                     model.knock = nil
                     model.simulateHit(on: match.side)
                 }
                 .buttonStyle(.primary)
                 .accessibilityLabel("Skip \(match.rules.minutesPerHit.asSpokenScreenTime)")
             } else if isIn {
-                Button("I changed my mind") {
+                TapButton("I changed my mind", effect: .close) {
                     Task {
                         await model.screenTime.leave(wentIn: false)
                         model.knock = nil
@@ -57,9 +58,9 @@ struct PauseView: View {
                 }
                 .buttonStyle(.secondary)
             } else {
-                Button("Never mind", action: stay)
+                TapButton("Never mind", effect: nil, action: stay)
                     .buttonStyle(.primary)
-                Button(secondsToWait > 0 ? "Open anyway in \(secondsToWait)" : "Open anyway", action: open)
+                TapButton(secondsToWait > 0 ? "Open anyway in \(secondsToWait)" : "Open anyway", action: open)
                     .buttonStyle(.quiet)
                     .monospacedDigit()
                     .disabled(secondsToWait > 0 || isOpening || isStaying)

@@ -36,7 +36,7 @@ struct DuelSetupView: View {
                 .padding(.vertical, 12)
             } actions: {
                 if let failure { Notice(text: failure.message) }
-                Button(hasApps ? "Create invite" : "Choose apps") {
+                TapButton(hasApps ? "Create invite" : "Choose apps") {
                     if hasApps, !hasAgreedToShare { isAskingToShare = true; return }
                     Task { await hasApps ? create() : picking.start(model.screenTime) }
                 }
@@ -52,7 +52,7 @@ struct DuelSetupView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    TapButton("Close", systemImage: "xmark", effect: .close) { dismiss() }
                 }
             }
         }

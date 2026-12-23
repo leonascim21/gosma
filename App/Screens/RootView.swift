@@ -94,7 +94,7 @@ struct RootView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close", systemImage: "xmark") { model.sheet = nil }
+                        TapButton("Close", systemImage: "xmark", effect: .close) { model.sheet = nil }
                     }
                 }
             }

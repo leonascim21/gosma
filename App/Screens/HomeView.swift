@@ -26,18 +26,18 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, Space.section)
             } actions: {
-                Button("Challenge a friend") { model.sheet = .setup(DuelRules()) }
+                TapButton("Challenge a friend") { model.sheet = .setup(DuelRules()) }
                     .buttonStyle(.primary)
-                Button("Enter a code") { model.sheet = .join(code: "") }
+                TapButton("Enter a code") { model.sheet = .join(code: "") }
                     .buttonStyle(.secondary)
-                Button("Practice") { model.startPractice() }
+                TapButton("Practice") { model.startPractice() }
                     .buttonStyle(.quiet)
             }
             .background(.white)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { FeedbackMenu() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.sheet = .editor } label: { Text("Edit slime").font(.label) }
+                    TapButton { model.sheet = .editor } label: { Text("Edit slime").font(.label) }
                 }
             }
         }
