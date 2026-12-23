@@ -108,6 +108,9 @@ struct SoftBody: Sendable {
         grabOffset = translation * (Stiffness.reach / (Stiffness.reach + distance))
     }
 
+    /// How far out the goo is pulled: 0 at rest, nearing 1 where it gives no further.
+    var stretch: Double { (grabOffset?.length ?? 0) / Stiffness.reach }
+
     mutating func release() { grabOffset = nil }
 
     private static func falloff(_ point: Vec, _ center: Vec, _ radius: Double) -> Double {

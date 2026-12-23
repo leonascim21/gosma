@@ -5,7 +5,7 @@ import SwiftUI
 /// frame, so nothing here should invalidate a view.
 final class SlimeSimulation: TouchableSlimes {
     var size = CGSize.zero
-    var touchStart: Date?
+    var touch: Touch?
     private var slime: SlimeCharacter?
     private var clock = FrameClock()
 
@@ -35,10 +35,9 @@ final class SlimeSimulation: TouchableSlimes {
         slime?.pull(by: Vec(translation.width, translation.height) / scale)
     }
 
-    func poke() -> Bool {
-        slime?.tickle()
-        return slime != nil
-    }
+    var stretch: Double? { slime?.stretch }
+
+    func poke() { slime?.tickle() }
 
     func release() { slime?.release() }
 }

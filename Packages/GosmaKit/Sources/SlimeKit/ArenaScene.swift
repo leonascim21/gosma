@@ -3,6 +3,8 @@ import SwiftUI
 
 enum ArenaEvent: Hashable, Sendable {
     case impact(ArenaAttack), finished(ArenaAttack)
+    /// Only worth telling on the frame it belongs to, so unlike the others it is never owed.
+    case cue(SlimeCue)
 }
 
 /// The fight: both slimes, the attack being acted out, those waiting, and the goo in the air.
@@ -11,6 +13,7 @@ struct ArenaScene {
         let attack: ArenaAttack
         let script: AttackScript
         var time = 0.0
+        var hasLeapt = false
         var hasHit = false
         var hasBurst = false
         var hasLanded = false
@@ -102,11 +105,12 @@ struct ArenaScene {
         self[held].pull(by: Vec(translation.width, translation.height) / scale)
     }
 
-    /// Returns whether a slime was there to feel it.
-    mutating func poke() -> Bool {
-        guard let held else { return false }
+    /// How far the held slime is pulled out, or nil when none is.
+    var stretch: Double? { held.flatMap { self[$0].stretch } }
+
+    mutating func poke() {
+        guard let held else { return }
         self[held].tickle()
-        return true
     }
 
     mutating func release() {
@@ -173,15 +177,20 @@ struct ArenaScene {
             victim.direction.lookAt = toward / max(toward.length, 1)
         }
 
+        if !show.hasLeapt, show.time >= beats.launch {
+            show.hasLeapt = true
+            if !script.isCalm { events.append(.cue(.leapt)) }
+        }
         if !show.hasHit, show.time >= beats.impact {
             show.hasHit = true
             attacker.squish(isCalm ? 0 : 200)
             victim.squish(isCalm ? 160 : 260)
-            events.append(.impact(show.attack))
+            events += [.cue(.struck(isKnockout: script.isKnockout)), .impact(show.attack)]
         }
         if !show.hasBurst, show.time >= beats.burst {
             show.hasBurst = true
             burst(victim, away: isLeft ? 1 : -1, script: script)
+            events.append(.cue(.burst(isKnockout: script.isKnockout)))
             if !isCalm {
                 victim.squish(180)
                 victim.knockHat(up: script.isKnockout ? 720 : 560, sideways: isLeft ? 170 : -170)
@@ -190,6 +199,7 @@ struct ArenaScene {
         if !show.hasLanded, show.time >= beats.landing {
             show.hasLanded = true
             attacker.squish(isCalm ? 0 : 380)
+            if !script.isCalm { events.append(.cue(.landed)) }
         }
         (left, right) = isLeft ? (attacker, victim) : (victim, attacker)
 

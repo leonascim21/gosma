@@ -94,7 +94,12 @@ struct ArenaSceneTests {
             scene.update(left: left, right: right, attack: attacks[2])
             events += scene.advance(by: dt)
         }
-        #expect(events == attacks.flatMap { [.impact($0), .finished($0)] })
+        #expect(events.withoutCues == attacks.flatMap { [.impact($0), .finished($0)] })
+        let beats: [[SlimeCue]] = [false, false, true].map { isKnockout in
+            let blow = [SlimeCue.struck(isKnockout: isKnockout), .burst(isKnockout: isKnockout)]
+            return isCalm ? blow : [.leapt] + blow + [.landed]
+        }
+        #expect(events.cues == beats.flatMap(\.self))
         #expect(scene.flush().isEmpty)
     }
 
@@ -108,6 +113,35 @@ struct ArenaSceneTests {
         #expect(scene.left.root.y < -50)
     }
 
+    @Test(arguments: [(false, false), (true, false), (false, true), (true, true)])
+    func `each cue comes on its beat, and the blow's together with the impact`(isKnockout: Bool, isCalm: Bool) {
+        var scene = ArenaScene(left: left, right: right)
+        scene.isCalm = isCalm
+        let attack = attack("a", isKnockout: isKnockout)
+        scene.update(left: left, right: right, attack: attack)
+        var heard: [(cue: SlimeCue, time: Double)] = []
+        for step in 1...480 {
+            let events = scene.advance(by: SoftBody.timeStep)
+            heard += events.cues.map { ($0, Double(step) * SoftBody.timeStep) }
+            #expect(events.contains(.impact(attack)) == events.contains(.cue(.struck(isKnockout: isKnockout))))
+        }
+        let beats: AttackScript.Beats = isCalm ? .calm : isKnockout ? .knockout : .normal
+        let blow: [(SlimeCue, Double)] = [(.struck(isKnockout: isKnockout), beats.impact), (.burst(isKnockout: isKnockout), beats.burst)]
+        let expected = isCalm ? blow : [(.leapt, beats.launch)] + blow + [(.landed, beats.landing)]
+        #expect(heard.map(\.cue) == expected.map(\.0))
+        for (heard, expected) in zip(heard, expected) { #expect(abs(heard.time - expected.1) < SoftBody.timeStep * 1.5) }
+    }
+
+    /// Stops right after each beat, with its cue still waiting for the view to take it.
+    @Test(arguments: [0.0, 0.3, 0.72, 0.8, 1.4]) func `nothing is heard from a view that went away`(seconds: Double) {
+        let arena = ArenaSimulation(), attack = attack("a"), start = Date(timeIntervalSinceReferenceDate: 820_000_000)
+        for frame in 0...Int(seconds * 60) {
+            _ = arena.tick(to: start + Double(frame) / 60, left: left, right: right, attack: attack, isCalm: false)
+        }
+        #expect(arena.flush() == [.impact(attack), .finished(attack)])
+        #expect(arena.flush().isEmpty)
+    }
+
     @Test(arguments: [0.0, 0.4, 0.9]) func `going away delivers what is owed, and only that`(seconds: Double) {
         var scene = ArenaScene(left: left, right: right)
         let first = attack("a"), second = attack("b")
@@ -116,7 +150,7 @@ struct ArenaSceneTests {
         var events: [ArenaEvent] = []
         for _ in 0..<Int(seconds * 60) { events += scene.advance(by: 1.0 / 60) }
         events += scene.flush()
-        #expect(events == [.impact(first), .finished(first), .impact(second), .finished(second)])
+        #expect(events.withoutCues == [.impact(first), .finished(first), .impact(second), .finished(second)])
         scene.update(left: left, right: right, attack: second)
         #expect(scene.advance(by: 0.2).isEmpty)
         #expect(scene.flush().isEmpty)
@@ -150,4 +184,9 @@ struct ArenaSceneTests {
             #expect(CGRect(origin: .zero, size: size).insetBy(dx: -1, dy: -1).contains(reach))
         }
     }
+}
+
+private extension [ArenaEvent] {
+    var cues: [SlimeCue] { compactMap { if case .cue(let cue) = $0 { cue } else { nil } } }
+    var withoutCues: [ArenaEvent] { filter { if case .cue = $0 { false } else { true } } }
 }
