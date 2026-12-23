@@ -33,7 +33,7 @@ final class DuelMonitor: DeviceActivityMonitor {
             content.title = "Your slime is a puddle"
             content.body = "You’re out of health. Come see the final hit."
         }
-        content.sound = .default
+        if Preferences.isSoundOn { content.sound = .default }
         // One notification per duel: a new hit replaces the old news.
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: duelID, content: content, trigger: nil))
     }

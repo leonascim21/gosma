@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Feedback.self) private var feedback
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -25,6 +26,7 @@ struct RootView: View {
         .animation(.settle, value: model.profile == nil)
         .animation(.settle, value: model.knock)
         .sheet(item: $model.sheet, content: sheet)
+        .onChange(of: duelOn) { if duelOn != nil { feedback.play(.start) } }
         .onOpenURL { model.open($0) }
         .task(id: scenePhase) {
             switch scenePhase {
@@ -37,6 +39,12 @@ struct RootView: View {
                 break
             }
         }
+    }
+
+    /// The duel both players are in. Changes when the rival accepts, or when this player joins theirs.
+    private var duelOn: String? {
+        guard let match = model.match, !match.isPractice, match.rival != nil else { return nil }
+        return match.duel.id
     }
 
     @ViewBuilder private var screen: some View {

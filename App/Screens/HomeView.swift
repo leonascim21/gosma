@@ -35,6 +35,7 @@ struct HomeView: View {
             }
             .background(.white)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { FeedbackMenu() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { model.sheet = .editor } label: { Text("Edit slime").font(.label) }
                 }

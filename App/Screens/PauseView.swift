@@ -17,6 +17,7 @@ struct PauseView: View {
     @State private var isStaying = false
     @State private var failure: String?
     @Environment(AppModel.self) private var model
+    @Environment(Feedback.self) private var feedback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -68,8 +69,10 @@ struct PauseView: View {
         }
         .background(.white)
         .animation(.settle, value: isIn)
-        .sensoryFeedback(.success, trigger: isStaying)
         .task { await takeABreath() }
+        // Not on the way out: one swell lasts for the whole breath.
+        .onChange(of: isBreathing) { if isBreathing { feedback.breathe() } }
+        .onDisappear { feedback.stopBreathing() }
         .onChange(of: timer?.pass == nil) { _, isOver in
             // Nobody went in, and the apps are blocked again.
             if isOver, isIn { model.knock = nil }
@@ -128,6 +131,8 @@ struct PauseView: View {
     private func stay() {
         guard !isStaying, !isOpening else { return }
         isStaying = true
+        feedback.stopBreathing()
+        feedback.play(.cheer)
         Task {
             try? await Task.sleep(for: .milliseconds(500))
             // Someone may have knocked again in the meantime.
@@ -157,6 +162,7 @@ struct PauseView: View {
     }
 
     private func open() {
+        feedback.stopBreathing()
         guard !match.isPractice else { return isIn = true }
         failure = nil
         isOpening = true

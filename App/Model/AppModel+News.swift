@@ -12,17 +12,20 @@ extension AppModel {
               let news = RivalNews(for: match.side, from: before.duel, to: match.duel)
         else { return }
         let content = UNMutableNotificationContent()
+        let sound: Sound
         switch news {
         case .accepted:
+            sound = .start
             content.title = "\(rival.name) accepted your duel"
             content.body = match.me.isTracking
                 ? "It’s on. Your apps are blocked until you ask to go in."
                 : "Open Gosma so your minutes start counting."
         case .gotHit:
+            sound = .splat
             content.title = "\(rival.name)’s slime got hit"
             content.body = "Come watch yours land on it."
         }
-        content.sound = .default
+        if Preferences.isSoundOn { content.sound = UNNotificationSound(named: .init("\(sound.files[0]).wav")) }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.newsID, content: content, trigger: nil))
     }
 

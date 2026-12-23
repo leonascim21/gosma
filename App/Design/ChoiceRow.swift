@@ -6,6 +6,7 @@ struct ChoiceRow: View {
     let choices: [Int]
     @Binding var selection: Int
     var spoken: (Int) -> String = { "\($0)" }
+    @Environment(Feedback.self) private var feedback
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -27,7 +28,7 @@ struct ChoiceRow: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: selection)
+        .sensoryFeedback(.selection, trigger: selection) { _, _ in feedback.areHapticsOn }
     }
 }
 

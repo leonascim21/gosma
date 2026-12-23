@@ -8,6 +8,7 @@ struct DuelView: View {
     @State private var director = ReplayDirector()
     @State private var isConfirmingForfeit = false
     @Environment(AppModel.self) private var model
+    @Environment(Feedback.self) private var feedback
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -61,6 +62,7 @@ struct DuelView: View {
         }
         .animation(.settle, value: result)
         .task(id: cue) { await playNext() }
+        .onChange(of: result) { announce() }
     }
 
     private var isPracticing: Bool { match.isPractice && result == nil }
@@ -126,6 +128,7 @@ struct DuelView: View {
     private func playNext() async {
         let cue = cue
         guard cue.isWatching, cue.isStageFree, let step = cue.next else { return }
+        feedback.prepare()
         // A beat to take in who's who before anyone jumps.
         try? await Task.sleep(for: .milliseconds(match.isPractice ? 80 : 600))
         guard !Task.isCancelled else { return }
@@ -137,6 +140,17 @@ struct DuelView: View {
             // Let the puddle settle before announcing the winner.
             if attack.isKnockout { try? await Task.sleep(for: .milliseconds(700)) }
             if let step = director.finish(attack) { model.markSeen(step) }
+        }
+    }
+
+    /// Only for a result the player sees arrive, in practice too. Not on opening a finished duel, nor for
+    /// whoever just gave up.
+    private func announce() {
+        guard let result, scenePhase == .active, match.me.forfeitedAt == nil else { return }
+        switch result {
+        case .won: feedback.play(.win)
+        case .lost: feedback.play(.loss)
+        case .draw: feedback.play(.draw)
         }
     }
 
@@ -152,6 +166,7 @@ struct DuelView: View {
                 Menu("Options", systemImage: "ellipsis") {
                     Button("Edit slime", systemImage: "paintbrush") { model.sheet = .editor }
                     Button("Set up Shortcuts", systemImage: "square.2.layers.3d") { model.sheet = .shortcuts }
+                    Section { FeedbackSwitches() }
                     Button("Give up", systemImage: "flag", role: .destructive) { isConfirmingForfeit = true }
                 }
                 .confirmationDialog("Give up this duel?", isPresented: $isConfirmingForfeit, titleVisibility: .visible) {

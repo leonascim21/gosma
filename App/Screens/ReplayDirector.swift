@@ -13,7 +13,6 @@ final class ReplayDirector {
     }
 
     private var playing: Playing?
-    @ObservationIgnored private let haptics = Haptics()
 
     var attack: ArenaAttack? { playing?.attack }
     /// False again once the attack is over, even if it was a knockout, which stays on stage.
@@ -27,7 +26,6 @@ final class ReplayDirector {
     }
 
     func play(_ step: BattleReplay.Step, in match: Match) {
-        haptics.prepare()
         playing = Playing(step: step, attack: ArenaAttack(
             id: step.id,
             attacker: step.victim == match.side ? .right : .left,
@@ -37,7 +35,6 @@ final class ReplayDirector {
 
     func land(_ attack: ArenaAttack, in match: Match) {
         guard let step = playing?.step, attack.id == playing?.attack.id else { return }
-        step.isKnockout ? haptics.knockout() : haptics.hit()
         withAnimation(.settle) { playing?.hasLanded = true }
         if let victim = match.duel[step.victim] {
             var news = AttributedString(step.isKnockout ? "\(victim.name) is a puddle now." : "\(victim.name) lost \(step.damage) health.")
