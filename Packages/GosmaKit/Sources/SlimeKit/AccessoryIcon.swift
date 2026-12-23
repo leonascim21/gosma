@@ -55,10 +55,10 @@ public struct AccessoryIcon: View {
         switch item {
         case .hat(.none), .eyewear(.none), .neckwear(.none): nil
         case .hat(.sprout): CGRect(x: -34, y: -139, width: 68, height: 50)
-        case .hat(.crown): CGRect(x: -36, y: -134, width: 72, height: 50)
-        case .hat(.partyHat): CGRect(x: -40, y: -162, width: 84, height: 78)
+        case .hat(.crown): CGRect(x: -50, y: -140, width: 100, height: 64)
+        case .hat(.partyHat): CGRect(x: -42, y: -169, width: 92, height: 92)
         case .hat(.beanie): CGRect(x: -52, y: -142, width: 104, height: 76)
-        case .hat(.wizard): CGRect(x: -50, y: -158, width: 100, height: 80)
+        case .hat(.wizard): CGRect(x: -66, y: -154, width: 132, height: 88)
         case .hat(.bow): CGRect(x: -22, y: -132, width: 78, height: 62)
         case .hat(.halo): CGRect(x: -40, y: -152, width: 80, height: 54)
         case .hat(.headphones): CGRect(x: -80, y: -118, width: 160, height: 86)

@@ -1,39 +1,71 @@
 import SwiftUI
 
+/// A plump ring of gold around the top of the head, which shows inside it.
 extension HatArt {
-    private func crownWall(front: Bool) -> Path {
-        let base = 23.0, rim = 28.0, bend = front ? 1.0 : -1.0
-        func low(_ x: Double) -> Double { 3 + bend * 6 * (1 - (x / base) * (x / base)) }
-        func high(_ x: Double) -> Double { -19 + bend * 6 * (1 - (x / rim) * (x / rim)) }
-        let spikes = front ? 4 : 3
-        var points = stride(from: -base, through: base, by: base / 8).map { pt($0, low($0)) }
-        for index in stride(from: spikes * 2, through: 0, by: -1) {
-            let x = -rim + rim * 2 * Double(index) / Double(spikes * 2)
-            points.append(index.isMultiple(of: 2) ? pt(x, high(x) - 5) : pt(x * 0.95, high(x) + 8))
+    var crownBand: (upper: Ring, lower: Ring) {
+        let lower = frame.seat(halfWidth: 37).grown(2, drop: 2)
+        return (lower.grown(0.5, drop: -10), lower)
+    }
+
+    private static let crownPoints = 5
+
+    /// The wall seen at `turn`: tall at the points, low and round between them.
+    private func crownEdge(_ turn: Double, on ring: Ring) -> Vec {
+        let step = 2 * .pi / Double(Self.crownPoints)
+        let away = abs(((turn - .pi / 2) / step).remainder(dividingBy: 1)) * 2
+        let height = 3 + 21 * pow(1 - away, 1.5)
+        return ring.grown(height * 0.2, drop: -height).point(turn)
+    }
+
+    private func crownEdge(from start: Double, to end: Double, on ring: Ring) -> [CGPoint] {
+        (0...70).map { crownEdge(mix(start, end, Double($0) / 70), on: ring).point }
+    }
+
+    private func drawCrownTips(on ring: Ring, front: Bool, in context: GraphicsContext) {
+        for index in 0..<Self.crownPoints {
+            let turn = .pi / 2 + Double(index) * 2 * .pi / Double(Self.crownPoints)
+            guard (sin(turn) > 0) == front else { continue }
+            context.ball((crownEdge(turn, on: ring) + Vec(0, -1)).point, 4.8, .gold)
         }
-        return Path(points)
     }
 
     func drawCrownBack(in context: GraphicsContext) {
-        context.fill(crownWall(front: false), from: Material.gold.base.color, to: Material.gold.deep.color, y: -30, 0)
+        let (upper, lower) = crownBand, gold = Material.gold
+        // Closed along the front, so no light falls through when nobody wears it.
+        let wall = Path(crownEdge(from: .pi, to: 2 * .pi, on: upper) + lower.front.reversed())
+        context.fill(wall, Gradient(colors: [gold.deep.mixed(with: gold.base, 0.15).color, gold.deep.mixed(with: gold.base, 0.6).color]),
+                     from: upper.left.point, to: upper.right.point)
+        let foot = lower.point(1.5 * .pi)
+        context.fill(wall, Gradient(colors: [Material.cocoa.base.opacity(0.6), Material.cocoa.base.opacity(0)]),
+                     from: foot.point, to: (foot + (upper.center - lower.center) * 2.2).point)
+        drawCrownTips(on: upper, front: false, in: context)
     }
 
     func drawCrown(in context: GraphicsContext) {
-        let wall = crownWall(front: true)
-        context.solid(wall, .gold, rim: 1.2)
+        let (upper, lower) = crownBand, gold = Material.gold
+        let edge = crownEdge(from: .pi, to: 0, on: upper)
+        let wall = Path(edge + lower.front.reversed())
+        context.fill(wall, Gradient(colors: [gold.base.color, gold.light.color, gold.base.color, gold.deep.mixed(with: gold.base, 0.4).color]),
+                     from: upper.left.point, to: upper.right.point)
         context.inside(wall) { context in
-            var band = Path()
-            band.move(to: pt(-25, -2.5))
-            band.addQuadCurve(to: pt(25, -2.5), control: pt(0, 9.5))
-            context.line(band, Material.gold.deep.opacity(0.45), 1.6)
-            context.at(pt(-14, -8), angle: 0.12) { $0.fill(Path(ellipseAt: .zero, 2.4, 9), with: .color(.white.opacity(0.6))) }
+            context.shade(under: Path(edge, closed: false), gold.light.opacity(0.9), drop: Vec(0.5, 1), width: 5)
+            context.shade(under: Path(upper.front, closed: false), gold.deep.opacity(0.7), drop: Vec(0, -1), width: 10)
         }
-        for index in 0...4 {
-            let x = -28 + 14 * Double(index)
-            context.ball(pt(x, -25 + 6 * (1 - (x / 28) * (x / 28))), 3.4, .gold)
+        drawCrownTips(on: upper, front: true, in: context)
+
+        let band = Path(wrapping: upper, lower, bulge: 2.5)
+        context.fillBand(band, upper, lower, .gold)
+        context.inside(band) { context in
+            context.roundOff(band, around: lower.grown(3), .gold)
+            if let tones { context.shade(under: Path(lower.front, closed: false), tones.base.opacity(0.4), drop: Vec(0, 1), width: 7) }
         }
-        context.ball(pt(0, -1), 4.2, .ruby)
-        context.ball(pt(-13.5, -2.6), 2.9, .ocean)
-        context.ball(pt(13.5, -2.6), 2.9, .ocean)
+        for (index, gem) in [Material.ocean, .ruby, .ocean].enumerated() {
+            let turn = .pi / 2 + Double(1 - index) * 0.72
+            let center = mix(upper.point(turn), lower.point(turn), 0.47)
+            context.at(center.point, angle: upper.angle + cos(turn) * -0.2, scale: Vec(sin(turn), 1)) { context in
+                context.fill(Path(ellipseAt: pt(0, 0.6), 4.9, 4.7), with: .color(gold.deep.opacity(0.6)))
+                context.ball(.zero, 4, gem)
+            }
+        }
     }
 }
