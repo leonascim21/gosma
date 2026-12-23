@@ -12,11 +12,13 @@ struct Part: Sendable {
     var room = 0.0
     /// Seconds behind the beat.
     var lag = 0.0
+    /// How many seconds early or late a note can be: nobody plays exactly on the grid.
+    var looseness = 0.004
     let instrument: @Sendable (Strike) -> Track
 
     init(
         _ line: Line, gain: Double, pan: Double = 0, spread: Double = 0, room: Double = 0, lag: Double = 0,
-        instrument: @escaping @Sendable (Strike) -> Track
+        looseness: Double = 0.004, instrument: @escaping @Sendable (Strike) -> Track
     ) {
         self.line = line
         self.gain = gain
@@ -24,6 +26,7 @@ struct Part: Sendable {
         self.spread = spread
         self.room = room
         self.lag = lag
+        self.looseness = looseness
         self.instrument = instrument
     }
 }
@@ -39,7 +42,6 @@ public struct Layer: Sendable {
     public func render() -> Stereo {
         var mix = Stereo(frames: Soundtrack.frames), send = mix
         for (index, part) in parts.enumerated() {
-            // Nobody plays exactly on the grid.
             var chance = Chance(UInt64(100 + index))
             for note in part.line.notes {
                 let start = Soundtrack.time(note.step), pitch = note.pitch ?? 0
@@ -47,7 +49,7 @@ public struct Layer: Sendable {
                     pitch: pitch, start: start, length: Soundtrack.time(note.step + note.steps) - start,
                     velocity: note.velocity * chance.pick(0.93...1.07)
                 )
-                let sound = part.instrument(strike), late = part.lag + chance.pick(-0.004...0.004)
+                let sound = part.instrument(strike), late = part.lag + part.looseness * chance.pick(-1...1)
                 let pan = part.pan + part.spread * Double((note.key ?? 67) - 67) / 12
                 mix.add(sound, at: start + late, gain: part.gain, pan: pan)
                 if part.room > 0 { send.add(sound, at: start + late, gain: part.gain * part.room, pan: pan) }

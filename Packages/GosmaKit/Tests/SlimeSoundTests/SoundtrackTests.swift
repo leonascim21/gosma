@@ -45,6 +45,40 @@ struct SoundtrackTests {
         }
     }
 
+    /// The pad's notes overlap, so they must meet in phase, or a chord would lose a voice for a moment.
+    @Test func `a note held from one chord to the next doesn't drop out`() throws {
+        let pad = try #require(Layer.calm.parts.first), music = Layer(name: "pad", parts: [pad]).render()
+        let samples = zip(music.left, music.right).map(+), window = 8820
+        func level(of pitch: Double, around frame: Int) -> Double {
+            var x = 0.0, y = 0.0
+            for index in 0..<window {
+                let phase = 2 * .pi * Double(index) / Double(window)
+                let sample = samples[(frame - window / 2 + index + samples.count) % samples.count] * (1 - cos(phase))
+                x += sample * cos(phase * pitch * Double(window) / Track.rate)
+                y += sample * sin(phase * pitch * Double(window) / Track.rate)
+            }
+            return hypot(x, y)
+        }
+        for note in pad.line.notes {
+            let end = note.step + note.steps
+            guard let pitch = note.pitch,
+                  pad.line.notes.contains(where: { $0.step == end % (Soundtrack.bars * Line.stepsInBar) && $0.name == note.name })
+            else { continue }
+            let change = Int(Soundtrack.time(end) * Track.rate)
+            // They cross in the first third of a second.
+            let lowest = stride(from: 0, through: 14_000, by: 2000).map { level(of: pitch, around: change + $0) }.min() ?? 0
+            let usual = max(level(of: pitch, around: change - 20_000), level(of: pitch, around: change + 30_000))
+            #expect(lowest > 0.3 * usual, "\(note.name ?? "") into step \(end)")
+        }
+    }
+
+    /// The app fades the music in over the last bar, in 1.7 s, so that the tune is heard from its first note.
+    @Test func `the tune waits for the fade-in`() throws {
+        let bar = (Soundtrack.bars - 1) * Line.stepsInBar
+        let entry = try #require(Line(velocity: 6, Soundtrack.melody).notes.first { $0.step >= bar })
+        #expect(Soundtrack.time(entry.step) - Soundtrack.time(bar) > 1.7)
+    }
+
     @Test func `the music leaves room for the effects`() throws {
         let music = try together()
         for side in [music.left, music.right] {

@@ -6,7 +6,8 @@ extension Layer {
 
     /// Complete on its own: a bed of chords, the tune, and a hint of bass.
     static let calm = Layer(name: "music-calm", parts: [
-        Part(chords, gain: 0.26 * volume, spread: 0.9, room: 0.4) { .pad($0) },
+        // Exactly on time, or its held notes would not meet in phase.
+        Part(chords, gain: 0.26 * volume, spread: 0.9, room: 0.4, looseness: 0) { .pad($0) },
         Part(chords.played(Soundtrack.comping), gain: 0.5 * volume, spread: 0.8, room: 0.35, lag: 0.006) { .keys($0) },
         Part(Line(velocity: 6, Soundtrack.bass), gain: 0.85 * volume) { .bass($0) },
         Part(Line(velocity: 3, Soundtrack.ripples), gain: 0.8 * volume, pan: -0.4, spread: 0.3, room: 0.35) { .mallet($0) },
