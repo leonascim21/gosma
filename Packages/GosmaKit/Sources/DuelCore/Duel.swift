@@ -4,17 +4,22 @@ public struct DuelRules: Codable, Hashable, Sendable {
     public static let minuteChoices = [5, 10, 15, 30, 60]
     public static let damageChoices = [10, 20, 25, 50]
     public static let healthChoices = [50, 100, 200]
+    public static let cooldownChoices = [15, 30, 60]
 
     public var maxHealth: Int
     /// Minutes inside the chosen apps that cost one hit.
     public var minutesPerHit: Int
     public var damagePerHit: Int
+    /// Minutes away from the chosen apps that make the countdown to the next hit start over.
+    /// Too short, and anyone can stop a minute before every hit and never lose.
+    public var cooldownMinutes: Int
 
-    public init(maxHealth: Int = 100, minutesPerHit: Int = 15, damagePerHit: Int = 10) {
+    public init(maxHealth: Int = 100, minutesPerHit: Int = 15, damagePerHit: Int = 10, cooldownMinutes: Int = 30) {
         // Rules also arrive from the network; never let them divide by zero.
         self.maxHealth = max(1, maxHealth)
         self.minutesPerHit = max(1, minutesPerHit)
         self.damagePerHit = max(1, damagePerHit)
+        self.cooldownMinutes = max(1, cooldownMinutes)
     }
 
     public init(from decoder: any Decoder) throws {
@@ -22,16 +27,14 @@ public struct DuelRules: Codable, Hashable, Sendable {
         self.init(
             maxHealth: try values.decode(Int.self, forKey: .maxHealth),
             minutesPerHit: try values.decode(Int.self, forKey: .minutesPerHit),
-            damagePerHit: try values.decode(Int.self, forKey: .damagePerHit)
+            damagePerHit: try values.decode(Int.self, forKey: .damagePerHit),
+            cooldownMinutes: try values.decodeIfPresent(Int.self, forKey: .cooldownMinutes) ?? 30
         )
     }
 
     public var hitsToKnockout: Int {
         (maxHealth + damagePerHit - 1) / damagePerHit
     }
-
-    /// Total minutes in the chosen apps that end the duel.
-    public var minutesToKnockout: Int { hitsToKnockout * minutesPerHit }
 }
 
 /// One loss of health, caused by `minutesPerHit` minutes in the chosen apps.

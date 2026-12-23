@@ -97,7 +97,7 @@ struct RecordCodingTests {
         duel["payload"] = Data(#"{"rules":{"maxHealth":999999,"minutesPerHit":0,"damagePerHit":-3},"createdAt":0}"#.utf8)
         let host = try RecordCoding.newFighter(Fighter(name: "Ana", look: SlimeLook()), code: code, side: .host)
         let decoded = try RecordCoding.duel(code: code, duel: duel, host: host, guest: nil)
-        #expect(decoded.rules == DuelRules(maxHealth: 200, minutesPerHit: 5, damagePerHit: 10))
+        #expect(decoded.rules == DuelRules(maxHealth: 200, minutesPerHit: 5, damagePerHit: 10, cooldownMinutes: 30))
         #expect(decoded.rules.hitsToKnockout == 20)
     }
 }

@@ -159,7 +159,7 @@ private struct InviteDetails: View {
     @State private var failure: DuelServiceError?
     @Environment(AppModel.self) private var model
 
-    private var hasApps: Bool { model.screenTime.selectionCount > 0 }
+    private var hasApps: Bool { model.screenTime.selectionProblem == nil }
 
     var body: some View {
         ActionScreen {
@@ -172,8 +172,8 @@ private struct InviteDetails: View {
                     Text("\(invite.host.name) challenged you")
                         .font(.display)
                         .foregroundStyle(.ink)
-                    Text("\(invite.rules.price) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
-                        .accessibilityLabel("\(invite.rules.spokenPrice) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
+                    Text("\(invite.rules.price) \(invite.rules.reset) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
+                        .accessibilityLabel("\(invite.rules.spokenPrice) \(invite.rules.spokenReset) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
                         .font(.copy)
                         .foregroundStyle(.inkSoft)
                 }

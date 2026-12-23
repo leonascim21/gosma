@@ -11,7 +11,7 @@ struct DuelSetupView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    private var hasApps: Bool { model.screenTime.selectionCount > 0 }
+    private var hasApps: Bool { model.screenTime.selectionProblem == nil }
 
     var body: some View {
         NavigationStack {
@@ -20,6 +20,7 @@ struct DuelSetupView: View {
                     RulesSentence(rules: rules)
                     AppsSection(picking: picking)
                     ChoiceRow(title: "Minutes per hit", choices: DuelRules.minuteChoices, selection: $rules.minutesPerHit) { "\($0) minutes" }
+                    ChoiceRow(title: "Minutes away to reset the timer", choices: DuelRules.cooldownChoices, selection: $rules.cooldownMinutes) { "\($0) minutes" }
                     ChoiceRow(title: "Damage per hit", choices: DuelRules.damageChoices, selection: $rules.damagePerHit) { "\($0) damage" }
                     ChoiceRow(title: "Starting health", choices: DuelRules.healthChoices, selection: $rules.maxHealth) { "\($0) health" }
                 }
@@ -67,13 +68,13 @@ struct RulesSentence: View {
     let rules: DuelRules
 
     var body: some View {
-        Text("Every \(strong(rules.period ?? rules.minutesPerHit.asScreenTime)) in your apps costs \(strong("\(rules.damagePerHit)")) health.\nAt \(strong(rules.minutesToKnockout.asScreenTime)) total, you’re goo.")
+        Text("Every \(strong(rules.period ?? rules.minutesPerHit.asScreenTime)) in your apps costs \(strong("\(rules.damagePerHit)")) health. Stay out \(strong(rules.cooldownMinutes.asScreenTime)) to reset the timer.")
             .font(.display)
             .foregroundStyle(.inkSoft)
             .lineSpacing(2)
             .contentTransition(.numericText())
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel("\(rules.spokenPrice) At \(rules.minutesToKnockout.asSpokenScreenTime) total, you’re goo.")
+            .accessibilityLabel("\(rules.spokenPrice) \(rules.spokenReset)")
     }
 
     private func strong(_ text: String) -> Text { Text(text).foregroundStyle(.ink) }

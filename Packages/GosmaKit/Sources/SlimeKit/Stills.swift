@@ -93,3 +93,16 @@ package struct TouchStill: View {
         }
     }
 }
+
+/// A slime that holds still, for places where nothing can move: widgets and pictures.
+public struct SlimePortrait: View {
+    private let still: SlimeStill
+
+    public init(look: SlimeLook, mood: SlimeMood = .idle) {
+        still = SlimeStill(look: look, mood: mood)
+    }
+
+    public var body: some View {
+        still.accessibilityHidden(true)
+    }
+}

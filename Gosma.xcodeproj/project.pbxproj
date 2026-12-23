@@ -17,18 +17,18 @@
 		60514A00000000000000000D /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 		60514A00000000000000000E /* MonitorExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MonitorExtension; sourceTree = "<group>"; };
 		60514A00000000000000000F /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>"; };
-		60514A000000000000000010 = {isa = PBXGroup; children = (60514A00000000000000000D, 60514A00000000000000000E, 60514A00000000000000000C, 60514A00000000000000000F, 60514A000000000000000011); sourceTree = "<group>"; };
-		60514A000000000000000011 /* Products */ = {isa = PBXGroup; children = (60514A00000000000000000A, 60514A00000000000000000B); name = Products; sourceTree = "<group>"; };
+		60514A000000000000000010 = {isa = PBXGroup; children = (60514A00000000000000000D, 60514A00000000000000000E, 60514A000000000000000103, 60514A000000000000000111, 60514A00000000000000011F, 60514A000000000000000101, 60514A000000000000000102, 60514A00000000000000000C, 60514A00000000000000000F, 60514A000000000000000011); sourceTree = "<group>"; };
+		60514A000000000000000011 /* Products */ = {isa = PBXGroup; children = (60514A00000000000000000A, 60514A00000000000000000B, 60514A000000000000000104, 60514A000000000000000112, 60514A000000000000000120); name = Products; sourceTree = "<group>"; };
 		60514A000000000000000032 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		60514A000000000000000033 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (60514A00000000000000001E, 60514A00000000000000001F, 60514A000000000000000020); runOnlyForDeploymentPostprocessing = 0; };
 		60514A000000000000000034 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		60514A000000000000000035 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; name = "Embed Foundation Extensions"; files = (60514A000000000000000022); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000035 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; name = "Embed Foundation Extensions"; files = (60514A000000000000000022, 60514A000000000000000105, 60514A000000000000000113, 60514A000000000000000121); runOnlyForDeploymentPostprocessing = 0; };
 		60514A000000000000000036 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		60514A000000000000000037 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (60514A000000000000000021); runOnlyForDeploymentPostprocessing = 0; };
 		60514A000000000000000038 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		60514A000000000000000002 /* Gosma */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A00000000000000003D; buildPhases = (60514A000000000000000032, 60514A000000000000000033, 60514A000000000000000034, 60514A000000000000000035); buildRules = (); dependencies = (60514A000000000000000029); fileSystemSynchronizedGroups = (60514A00000000000000000D); name = Gosma; packageProductDependencies = (60514A000000000000000014, 60514A000000000000000015, 60514A000000000000000016); productName = Gosma; productReference = 60514A00000000000000000A; productType = "com.apple.product-type.application"; };
-		60514A000000000000000003 /* GosmaMonitor */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A00000000000000003E; buildPhases = (60514A000000000000000036, 60514A000000000000000037, 60514A000000000000000038); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (60514A00000000000000000E); name = GosmaMonitor; packageProductDependencies = (60514A000000000000000017); productName = GosmaMonitor; productReference = 60514A00000000000000000B; productType = "com.apple.product-type.app-extension"; };
-		60514A000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2730; LastUpgradeCheck = 2730; }; buildConfigurationList = 60514A00000000000000003C; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 60514A000000000000000010; packageReferences = (60514A000000000000000012); preferredProjectObjectVersion = 77; productRefGroup = 60514A000000000000000011; projectDirPath = ""; projectRoot = ""; targets = (60514A000000000000000002, 60514A000000000000000003); };
+		60514A000000000000000002 /* Gosma */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A00000000000000003D; buildPhases = (60514A000000000000000032, 60514A000000000000000033, 60514A000000000000000034, 60514A000000000000000035); buildRules = (); dependencies = (60514A000000000000000029, 60514A000000000000000108, 60514A000000000000000116, 60514A000000000000000124); fileSystemSynchronizedGroups = (60514A00000000000000000D, 60514A000000000000000101, 60514A000000000000000102); name = Gosma; packageProductDependencies = (60514A000000000000000014, 60514A000000000000000015, 60514A000000000000000016); productName = Gosma; productReference = 60514A00000000000000000A; productType = "com.apple.product-type.application"; };
+		60514A000000000000000003 /* GosmaMonitor */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A00000000000000003E; buildPhases = (60514A000000000000000036, 60514A000000000000000037, 60514A000000000000000038); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (60514A00000000000000000E, 60514A000000000000000101); name = GosmaMonitor; packageProductDependencies = (60514A000000000000000017); productName = GosmaMonitor; productReference = 60514A00000000000000000B; productType = "com.apple.product-type.app-extension"; };
+		60514A000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2730; LastUpgradeCheck = 2730; }; buildConfigurationList = 60514A00000000000000003C; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 60514A000000000000000010; packageReferences = (60514A000000000000000012); preferredProjectObjectVersion = 77; productRefGroup = 60514A000000000000000011; projectDirPath = ""; projectRoot = ""; targets = (60514A000000000000000002, 60514A000000000000000003, 60514A000000000000000106, 60514A000000000000000114, 60514A000000000000000122); };
 		60514A000000000000000012 = {isa = XCLocalSwiftPackageReference; relativePath = Packages/GosmaKit; };
 		60514A000000000000000014 /* DuelCore */ = {isa = XCSwiftPackageProductDependency; productName = DuelCore; };
 		60514A000000000000000015 /* SlimeKit */ = {isa = XCSwiftPackageProductDependency; productName = SlimeKit; };
@@ -158,6 +158,130 @@
 			name = Release;
 		};
 		60514A00000000000000003E = {isa = XCConfigurationList; buildConfigurations = (60514A00000000000000004A, 60514A00000000000000004B); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		60514A000000000000000101 /* Gate */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Gate; path = Shared/Gate; sourceTree = "<group>"; };
+		60514A000000000000000102 /* Countdown */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Countdown; path = Shared/Countdown; sourceTree = "<group>"; };
+		60514A000000000000000103 /* ShieldConfigExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ShieldConfigExtension; sourceTree = "<group>"; };
+		60514A000000000000000104 /* GosmaBlockScreen.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GosmaBlockScreen.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		60514A000000000000000105 /* embed */ = {isa = PBXBuildFile; fileRef = 60514A000000000000000104; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		60514A000000000000000107 = {isa = PBXContainerItemProxy; containerPortal = 60514A000000000000000001; proxyType = 1; remoteGlobalIDString = 60514A000000000000000106; remoteInfo = GosmaBlockScreen; };
+		60514A000000000000000108 = {isa = PBXTargetDependency; target = 60514A000000000000000106; targetProxy = 60514A000000000000000107; };
+		60514A00000000000000010F /* DuelCore */ = {isa = XCSwiftPackageProductDependency; productName = DuelCore; };
+		60514A000000000000000110 /* DuelCore */ = {isa = PBXBuildFile; productRef = 60514A00000000000000010F; };
+		60514A000000000000000109 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		60514A00000000000000010A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (60514A000000000000000110); runOnlyForDeploymentPostprocessing = 0; };
+		60514A00000000000000010B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000106 /* GosmaBlockScreen */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A00000000000000010C; buildPhases = (60514A000000000000000109, 60514A00000000000000010A, 60514A00000000000000010B); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (60514A000000000000000103); name = GosmaBlockScreen; packageProductDependencies = (60514A00000000000000010F); productName = GosmaBlockScreen; productReference = 60514A000000000000000104; productType = "com.apple.product-type.app-extension"; };
+		60514A00000000000000010D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/GosmaBlockScreen.entitlements;
+				INFOPLIST_FILE = "Config/GosmaBlockScreen-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gosma;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonascim.gosma.blockscreen;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		60514A00000000000000010E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/GosmaBlockScreen.entitlements;
+				INFOPLIST_FILE = "Config/GosmaBlockScreen-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gosma;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonascim.gosma.blockscreen;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		60514A00000000000000010C = {isa = XCConfigurationList; buildConfigurations = (60514A00000000000000010D, 60514A00000000000000010E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		60514A000000000000000111 /* ShieldActionExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ShieldActionExtension; sourceTree = "<group>"; };
+		60514A000000000000000112 /* GosmaBlockActions.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GosmaBlockActions.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		60514A000000000000000113 /* embed */ = {isa = PBXBuildFile; fileRef = 60514A000000000000000112; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		60514A000000000000000115 = {isa = PBXContainerItemProxy; containerPortal = 60514A000000000000000001; proxyType = 1; remoteGlobalIDString = 60514A000000000000000114; remoteInfo = GosmaBlockActions; };
+		60514A000000000000000116 = {isa = PBXTargetDependency; target = 60514A000000000000000114; targetProxy = 60514A000000000000000115; };
+		60514A00000000000000011D /* DuelCore */ = {isa = XCSwiftPackageProductDependency; productName = DuelCore; };
+		60514A00000000000000011E /* DuelCore */ = {isa = PBXBuildFile; productRef = 60514A00000000000000011D; };
+		60514A000000000000000117 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000118 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (60514A00000000000000011E); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000119 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000114 /* GosmaBlockActions */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A00000000000000011A; buildPhases = (60514A000000000000000117, 60514A000000000000000118, 60514A000000000000000119); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (60514A000000000000000111); name = GosmaBlockActions; packageProductDependencies = (60514A00000000000000011D); productName = GosmaBlockActions; productReference = 60514A000000000000000112; productType = "com.apple.product-type.app-extension"; };
+		60514A00000000000000011B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/GosmaBlockActions.entitlements;
+				INFOPLIST_FILE = "Config/GosmaBlockActions-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gosma;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonascim.gosma.blockactions;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		60514A00000000000000011C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/GosmaBlockActions.entitlements;
+				INFOPLIST_FILE = "Config/GosmaBlockActions-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gosma;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonascim.gosma.blockactions;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		60514A00000000000000011A = {isa = XCConfigurationList; buildConfigurations = (60514A00000000000000011B, 60514A00000000000000011C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		60514A00000000000000011F /* Widgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Widgets; sourceTree = "<group>"; };
+		60514A000000000000000120 /* GosmaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GosmaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		60514A000000000000000121 /* embed */ = {isa = PBXBuildFile; fileRef = 60514A000000000000000120; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		60514A000000000000000123 = {isa = PBXContainerItemProxy; containerPortal = 60514A000000000000000001; proxyType = 1; remoteGlobalIDString = 60514A000000000000000122; remoteInfo = GosmaWidgets; };
+		60514A000000000000000124 = {isa = PBXTargetDependency; target = 60514A000000000000000122; targetProxy = 60514A000000000000000123; };
+		60514A00000000000000012B /* DuelCore */ = {isa = XCSwiftPackageProductDependency; productName = DuelCore; };
+		60514A00000000000000012C /* DuelCore */ = {isa = PBXBuildFile; productRef = 60514A00000000000000012B; };
+		60514A00000000000000012D /* SlimeKit */ = {isa = XCSwiftPackageProductDependency; productName = SlimeKit; };
+		60514A00000000000000012E /* SlimeKit */ = {isa = PBXBuildFile; productRef = 60514A00000000000000012D; };
+		60514A000000000000000125 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000126 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (60514A00000000000000012C, 60514A00000000000000012E); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000127 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		60514A000000000000000122 /* GosmaWidgets */ = {isa = PBXNativeTarget; buildConfigurationList = 60514A000000000000000128; buildPhases = (60514A000000000000000125, 60514A000000000000000126, 60514A000000000000000127); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (60514A00000000000000011F, 60514A000000000000000101, 60514A000000000000000102); name = GosmaWidgets; packageProductDependencies = (60514A00000000000000012B, 60514A00000000000000012D); productName = GosmaWidgets; productReference = 60514A000000000000000120; productType = "com.apple.product-type.app-extension"; };
+		60514A000000000000000129 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/GosmaWidgets.entitlements;
+				INFOPLIST_FILE = "Config/GosmaWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gosma;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonascim.gosma.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		60514A00000000000000012A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/GosmaWidgets.entitlements;
+				INFOPLIST_FILE = "Config/GosmaWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gosma;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonascim.gosma.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		60514A000000000000000128 = {isa = XCConfigurationList; buildConfigurations = (60514A000000000000000129, 60514A00000000000000012A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 	};
 	rootObject = 60514A000000000000000001;
 }

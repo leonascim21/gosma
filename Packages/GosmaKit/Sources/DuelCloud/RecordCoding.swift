@@ -138,7 +138,8 @@ private extension DuelRules {
         return DuelRules(
             maxHealth: clamp(maxHealth, to: Self.healthChoices),
             minutesPerHit: clamp(minutesPerHit, to: Self.minuteChoices),
-            damagePerHit: clamp(damagePerHit, to: Self.damageChoices)
+            damagePerHit: clamp(damagePerHit, to: Self.damageChoices),
+            cooldownMinutes: clamp(cooldownMinutes, to: Self.cooldownChoices)
         )
     }
 }

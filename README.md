@@ -1,6 +1,6 @@
 # Gosma
 
-A screen-time duel for iPhone. Invite a friend, pick the apps you want to use less, and every few minutes you spend in them costs your slime health. When you come back, the other slime jumps on yours. Last slime standing wins.
+A screen-time duel for iPhone. Invite a friend, pick the apps you want to use less, and every few minutes you spend in them costs your slime health. The apps stay blocked until you say you really want in, and then a countdown on the Lock Screen shows when the next hit lands. Leaving doesn't reset it; a long enough break does. When you come back, the other slime jumps on yours. Last slime standing wins.
 
 ## Try it
 
@@ -11,8 +11,11 @@ Open `Gosma.xcodeproj` in Xcode 27, choose an iOS 26 simulator, and run. **Pract
 | Where | What |
 | --- | --- |
 | `App/` | SwiftUI screens, duel state and sync |
-| `MonitorExtension/` | Woken by Screen Time at each usage mark, records the hits |
-| `Packages/GosmaKit/DuelCore` | Rules, hits, replay order, invite codes |
+| `MonitorExtension/` | Woken by Screen Time at each minute of use, records the hits |
+| `ShieldConfigExtension/`, `ShieldActionExtension/` | The screen over a blocked app, and its buttons |
+| `Widgets/` | The countdown on the Lock Screen and in the Dynamic Island |
+| `Shared/` | Blocking and counting, and the countdown, for whoever needs them |
+| `Packages/GosmaKit/DuelCore` | Rules, the damage timer, hits, replay order, invite codes |
 | `Packages/GosmaKit/SlimeKit` | Soft-body slimes, accessories and the attack, drawn with SwiftUI Canvas |
 | `Packages/GosmaKit/DuelCloud` | Duels in the CloudKit public database |
 

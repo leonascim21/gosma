@@ -23,7 +23,7 @@ extension View {
         @Bindable var picking = picking
         @Bindable var screenTime = screenTime
         return familyActivityPicker(
-            headerText: "Pick the apps that will cost you health. Only you can see this list.",
+            headerText: "Pick the apps that will cost you health. They’re blocked during a duel until you ask to go in. Only you can see this list.",
             isPresented: $picking.isPickerShown,
             selection: $screenTime.selection
         )
@@ -62,8 +62,10 @@ struct AppsSection: View {
 
             if picking.wasDenied {
                 AccessProblem { Task { await picking.start(model.screenTime) } }
+            } else if model.screenTime.selectionProblem == .tooManySelected {
+                Notice(text: ScreenTimeError.tooManySelected.errorDescription ?? "")
             } else {
-                Text("Screen Time counts the minutes. No one sees which apps you pick, not even Gosma.")
+                Text("During a duel they’re blocked until you ask to go in. No one sees which ones you pick, not even Gosma.")
                     .font(.note)
                     .foregroundStyle(.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

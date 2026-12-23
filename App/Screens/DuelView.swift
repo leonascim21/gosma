@@ -127,6 +127,9 @@ struct DuelView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Options", systemImage: "ellipsis") {
                     Button("Edit slime", systemImage: "paintbrush") { model.sheet = .editor }
+                    if !match.isPractice {
+                        Button("Set up Shortcuts", systemImage: "square.2.layers.3d") { model.sheet = .shortcuts }
+                    }
                     if match.isPractice {
                         Button("Leave practice", systemImage: "xmark") { model.leaveMatch() }
                     } else {

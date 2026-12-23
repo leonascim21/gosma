@@ -33,6 +33,9 @@ extension AppModel {
 
     private func syncOnce() async {
         do {
+            // Never leave apps blocked for a duel this phone no longer knows.
+            if let timer = screenTime.timer, timer.duelID != match?.duel.id { screenTime.stopMonitoring() }
+            await screenTime.refresh()
             collectHits()
             if let match, !match.isPractice {
                 let remote = try await service.fetch(code: match.duel.id)
@@ -58,9 +61,10 @@ extension AppModel {
         saved.match?.updateMe { $0.merge(hits) }
     }
 
-    /// Minutes only count while both players are in: watching starts at the first sync
+    /// Apps are only blocked, and minutes only count, while both players are in: watching starts at the first sync
     /// that sees the rival and stops with the duel.
     private func updateTracking() {
+        collectHits() // The last one may have landed while we were on the network, and ended the duel.
         guard let match, !match.isPractice else { return }
         switch match.duel.phase {
         case .waitingForRival:
@@ -68,6 +72,7 @@ extension AppModel {
         case .active:
             if !screenTime.isMonitoring(duelID: match.duel.id) {
                 do {
+                    screenTime.share(match.me.look)
                     try screenTime.startMonitoring(duelID: match.duel.id, rules: match.rules)
                     trackingFailure = nil
                 } catch {
@@ -78,6 +83,7 @@ extension AppModel {
             let isTracking = screenTime.isMonitoring(duelID: match.duel.id)
             saved.match?.updateMe { $0.isTracking = isTracking }
         case .finished:
+            knock = nil
             screenTime.stopMonitoring()
             // Also tells the rival that no hit of mine is still on its way.
             saved.match?.updateMe { $0.isTracking = false }

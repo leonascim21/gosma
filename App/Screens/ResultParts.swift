@@ -78,7 +78,7 @@ struct ResultStats: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(.ink)
-            Text("\(match.duel[side]?.name ?? "")’s app time")
+            Text("that cost \(match.duel[side]?.name ?? "")")
                 .font(.note)
                 .foregroundStyle(.inkSoft)
         }

@@ -34,10 +34,18 @@ extension Date {
     }
 }
 
+extension Date {
+    /// "3:42 PM", never earlier than the real time.
+    var asClock: String { roundedUpToMinute.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .unitedStates)) }
+}
+
 extension DuelRules {
     /// What a hit costs, in one sentence.
     var price: String { "Every \(period ?? minutesPerHit.asScreenTime) in your apps costs \(damagePerHit) health." }
     var spokenPrice: String { "Every \(period ?? minutesPerHit.asSpokenScreenTime) in your apps costs \(damagePerHit) health." }
+    /// How to get a fresh timer.
+    var reset: String { "Stay out \(cooldownMinutes.asScreenTime) to reset the timer." }
+    var spokenReset: String { "Stay out \(cooldownMinutes.asSpokenScreenTime) to reset the timer." }
     /// "Every hour" reads better than "every 1h".
     var period: String? { minutesPerHit == 60 ? "hour" : nil }
 }

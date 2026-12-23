@@ -3,7 +3,10 @@ import DuelCore
 import Foundation
 
 /// `-screen <name>` opens straight at a screen with sample data. Nothing is saved.
-/// Names: onboarding, home, setup, waiting, join, invite, practice, arena, arena-hit, knockout, result, loss, loss-open, editor.
+/// Names: onboarding, home, setup, waiting, join, invite, practice, arena, arena-hit, knockout, result, loss, loss-open, editor,
+/// pause, pause-hit, timer, shortcuts.
+/// `live` is the exception: a duel against nobody that really blocks and counts the apps chosen on this device,
+/// with a hit every 2 minutes. Opening the app without arguments ends it.
 /// `-rivalJoins YES` with `waiting` makes the rival accept a few seconds later.
 extension AppModel {
     static func sampleFromArguments() -> AppModel? {
@@ -15,9 +18,19 @@ extension AppModel {
             rivalJoins: UserDefaults.standard.bool(forKey: "rivalJoins")
         )
 
-        func model(_ match: Match? = nil, sheet: AppSheet? = nil) -> AppModel {
+        /// A timer with `used` minutes on it, left `ago` minutes ago.
+        func timer(used: Int, ago: Double) -> DamageTimer {
+            var timer = DamageTimer(duelID: "GSM23456", rules: rules)
+            let left = Date.now - ago * 60, start = left - Double(used) * 60
+            let pass = timer.openPass(at: start)
+            for mark in 0..<used { _ = timer.reach(mark + 1, passID: pass.id, at: start + Double(mark + 1) * 60) }
+            timer.leave(at: left)
+            return timer
+        }
+
+        func model(_ match: Match? = nil, sheet: AppSheet? = nil, timer: DamageTimer? = nil) -> AppModel {
             let model = AppModel(
-                service: service, screenTime: ScreenTimeController(), store: nil,
+                service: service, screenTime: timer.map(ScreenTimeController.sample) ?? ScreenTimeController(), store: nil,
                 state: SavedState(profile: me, match: match)
             )
             model.sheet = sheet
@@ -56,6 +69,21 @@ extension AppModel {
         case "loss-open":
             // Mia's phone hasn't said it is done counting, so the result could still turn around.
             return model(duel(mine: 10, theirs: 9))
+        case "pause", "pause-hit":
+            let model = model(duel(mine: 3, theirs: 5), timer: timer(used: screen == "pause" ? 14 : 0, ago: 6))
+            model.knock = .init()
+            return model
+        case "live":
+            let duel = Duel(
+                id: InviteCode.random(), rules: DuelRules(minutesPerHit: 2, cooldownMinutes: 15), createdAt: .now,
+                host: me.fighter(), guest: .mia
+            )
+            return AppModel(
+                service: SampleDuelService(duel: duel, rivalJoins: false), screenTime: ScreenTimeController(), store: nil,
+                state: SavedState(profile: me, match: Match(duel: duel, side: .host, published: duel.host))
+            )
+        case "timer": return model(duel(mine: 3, theirs: 5), timer: timer(used: 14, ago: 6))
+        case "shortcuts": return model(duel(mine: 3, theirs: 5), sheet: .shortcuts)
         case "editor": return model(sheet: .editor)
         default: return nil
         }
