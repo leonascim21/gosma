@@ -44,6 +44,9 @@ struct ActionStack<Content: View>: View {
 /// A problem, said quietly, with a way forward next to it.
 struct Notice<Action: View>: View {
     let text: String
+    var font: Font = .note
+    /// False for what isn't a problem: VoiceOver gets to it by itself, without being interrupted.
+    var announces = true
     @ViewBuilder var action: Action
 
     var body: some View {
@@ -60,11 +63,13 @@ struct Notice<Action: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .onChange(of: text, initial: true) { _, new in AccessibilityNotification.Announcement(new).post() }
+        .onChange(of: text, initial: true) { _, new in
+            if announces { AccessibilityNotification.Announcement(new).post() }
+        }
     }
 
     private var message: some View {
-        Text(text).font(.note).foregroundStyle(.ink)
+        Text(text).font(font).foregroundStyle(.ink)
     }
 
     private var link: some View {

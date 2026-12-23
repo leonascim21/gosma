@@ -37,10 +37,12 @@ struct SecondaryButtonStyle: ButtonStyle {
 
 /// Text only, with a full-size target.
 struct QuietButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.label)
-            .foregroundStyle(.ink)
+            .foregroundStyle(isEnabled ? .ink : .inkSoft)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 48)
             .contentShape(.rect)

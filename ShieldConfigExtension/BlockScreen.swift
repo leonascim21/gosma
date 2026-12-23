@@ -34,14 +34,17 @@ private struct BlockWords {
     init(store: SharedStore?, now: Date) {
         guard let store, let timer = store.timer() else { return }
         let left = timer.minutesLeft(at: now)
-        if let last = store.hits(duelID: timer.duelID).map(\.date).max(), abs(now.timeIntervalSince(last)) < 120 {
-            title = "Splat! −\(timer.rules.damagePerHit) health"
-            subtitle = "Your slime just got hit. Another \(left) min costs \(timer.rules.damagePerHit) more."
+        let damage = timer.rules.damagePerHit
+        let hits = store.hits(duelID: timer.duelID)
+        let isLastHit = timer.rules.maxHealth - hits.reduce(0) { $0 + $1.damage } <= damage
+        if let last = hits.map(\.date).max(), abs(now.timeIntervalSince(last)) < 120 {
+            title = "Splat! −\(damage) health"
+            subtitle = "Your slime just got hit. Another \(left) min \(isLastHit ? "would finish it" : "costs \(damage) more")."
         } else if let refill = timer.refillsAt(from: now) {
             let time = refill.roundedUpToMinute.formatted(Date.FormatStyle(date: .omitted, time: .shortened))
-            subtitle = "\(left) min in here until your next hit. Stay out until \(time) and the timer is full again."
+            subtitle = "\(left) min in here \(isLastHit ? "would finish your slime" : "until your next hit"). Stay out until \(time) and the timer is full again."
         } else {
-            subtitle = "\(left) min in here costs \(timer.rules.damagePerHit) health."
+            subtitle = "\(left) min in here \(isLastHit ? "would finish your slime" : "costs \(damage) health")."
         }
         // Before iOS 26.5 this screen can't open Gosma by itself.
         if #unavailable(iOS 26.5) { subtitle += "\n\nTo go in, tap Open anyway, then open Gosma." }

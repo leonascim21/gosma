@@ -43,7 +43,7 @@ struct SlimeEditorView: View {
                 .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             }
         }
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(typeSize.isAccessibilitySize ? .interactively : .immediately)
         .background(.white)
         .navigationTitle(isFirstSlime ? "" : title)
         .navigationBarTitleDisplayMode(.inline)
@@ -61,7 +61,8 @@ struct SlimeEditorView: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
-        .ignoresSafeArea(.keyboard)
+        // When everything scrolls, the name has to be able to move out from under the keyboard.
+        .ignoresSafeArea(typeSize.isAccessibilitySize ? [] : .keyboard)
         .sensoryFeedback(.impact(weight: .light), trigger: look)
     }
 

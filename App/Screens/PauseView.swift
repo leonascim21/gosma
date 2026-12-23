@@ -14,6 +14,7 @@ struct PauseView: View {
     @State private var secondsToWait = breath
     @State private var isIn = false
     @State private var isOpening = false
+    @State private var isStaying = false
     @State private var failure: String?
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,7 +23,7 @@ struct PauseView: View {
         ActionScreen {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                SlimeView(look: match.me.look, mood: isIn ? .idle : .worried, vitality: vitality)
+                SlimeView(look: match.me.look, mood: isStaying ? .happy : isIn ? .idle : .worried, vitality: vitality)
                     .frame(height: 300)
                     .scaleEffect(isBreathing ? 1.06 : 1, anchor: .bottom)
                     .animation(.easeInOut(duration: 2.5), value: isBreathing)
@@ -39,7 +40,14 @@ struct PauseView: View {
             .frame(maxWidth: .infinity)
         } actions: {
             if let failure { Notice(text: failure) }
-            if isIn {
+            if isIn, match.isPractice {
+                Button("Skip \(match.rules.minutesPerHit.asScreenTime)") {
+                    model.knock = nil
+                    model.simulateHit(on: match.side)
+                }
+                .buttonStyle(.primary)
+                .accessibilityLabel("Skip \(match.rules.minutesPerHit.asSpokenScreenTime)")
+            } else if isIn {
                 Button("I changed my mind") {
                     Task {
                         await model.screenTime.leave(wentIn: false)
@@ -48,25 +56,29 @@ struct PauseView: View {
                 }
                 .buttonStyle(.secondary)
             } else {
-                Button("Never mind") { model.knock = nil }
+                Button("Never mind", action: stay)
                     .buttonStyle(.primary)
                 Button(secondsToWait > 0 ? "Open anyway in \(secondsToWait)" : "Open anyway", action: open)
                     .buttonStyle(.quiet)
                     .monospacedDigit()
-                    .opacity(secondsToWait > 0 ? 0.45 : 1)
-                    .disabled(secondsToWait > 0 || isOpening)
+                    .disabled(secondsToWait > 0 || isOpening || isStaying)
                     .accessibilityLabel("Open anyway")
+                    .accessibilityHint(secondsToWait > 0 ? "Available in a few seconds" : "")
             }
         }
         .background(.white)
         .animation(.settle, value: isIn)
+        .sensoryFeedback(.success, trigger: isStaying)
         .task { await takeABreath() }
-        .onChange(of: model.screenTime.timer?.pass == nil) { _, isOver in
+        .onChange(of: timer?.pass == nil) { _, isOver in
             // Nobody went in, and the apps are blocked again.
             if isOver, isIn { model.knock = nil }
         }
         .accessibilityAddTraits(.isModal)
     }
+
+    /// Nil in practice, which goes by the rules alone and never touches the real apps.
+    private var timer: DamageTimer? { match.isPractice ? nil : model.screenTime.timer }
 
     // MARK: Asking
 
@@ -74,6 +86,8 @@ struct PauseView: View {
         TimelineView(.everyMinute) { timeline in
             VStack(spacing: 8) {
                 appName
+                    .font(.label)
+                    .foregroundStyle(.ink)
                 Text("\(minutesLeft(at: timeline.date)) min until\nyour next hit")
                     .font(.display)
                     .foregroundStyle(.ink)
@@ -87,25 +101,39 @@ struct PauseView: View {
 
     /// iOS never tells us which app it is, but it will draw its name.
     @ViewBuilder private var appName: some View {
-        if let token = knock.app.flatMap({ try? JSONDecoder().decode(ApplicationToken.self, from: $0) }) {
+        if match.isPractice {
+            Text("Say you just opened one of your apps.")
+        } else if let token = knock.app.flatMap({ try? JSONDecoder().decode(ApplicationToken.self, from: $0) }) {
             Label(token)
-                .font(.label)
-                .foregroundStyle(.ink)
         }
     }
 
     private func minutesLeft(at now: Date) -> Int {
-        model.screenTime.timer?.minutesLeft(at: now) ?? match.rules.minutesPerHit
+        timer?.minutesLeft(at: now) ?? match.rules.minutesPerHit
     }
 
     private func advice(at now: Date) -> String {
-        if let refill = model.screenTime.timer?.refillsAt(from: now) {
-            return "Stay out until \(refill.asClock) and it refills."
+        let refill = timer?.refillAdvice(at: now)
+        // Every hit counts here, also those the player hasn't watched yet.
+        let health = match.me.health(under: match.rules)
+        if health <= match.rules.damagePerHit {
+            return ["That hit would finish your slime.", refill].compactMap(\.self).joined(separator: " ")
         }
-        return "Then your slime loses \(match.rules.damagePerHit) health."
+        return refill ?? "Then your slime drops from \(health) to \(health - match.rules.damagePerHit)."
     }
 
     private var vitality: Double { Double(match.visibleHealth(of: match.side)) / Double(match.rules.maxHealth) }
+
+    /// The choice the game is for gets a happy slime, for a moment, before the screen goes.
+    private func stay() {
+        guard !isStaying, !isOpening else { return }
+        isStaying = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            // Someone may have knocked again in the meantime.
+            if model.knock == knock { model.knock = nil }
+        }
+    }
 
     // MARK: In
 
@@ -115,10 +143,12 @@ struct PauseView: View {
                 .font(.display)
                 .foregroundStyle(.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Your apps are open. Swipe right along the bottom edge to go back, or open one again.")
+            Text(match.isPractice
+                ? "In a real duel, your apps would open now. Leaving doesn’t reset the timer, but staying out for \(match.rules.cooldownMinutes.asScreenTime) does."
+                : "Your apps are open. Swipe right along the bottom edge to go back, or open one again.")
                 .font(.copy)
                 .foregroundStyle(.inkSoft)
-            if !Countdown.isAllowed {
+            if !match.isPractice, !Countdown.isAllowed {
                 Text("To see the countdown there, allow Live Activities for Gosma in Settings.")
                     .font(.note)
                     .foregroundStyle(.inkSoft)
@@ -127,12 +157,13 @@ struct PauseView: View {
     }
 
     private func open() {
+        guard !match.isPractice else { return isIn = true }
+        failure = nil
         isOpening = true
         Task {
             defer { isOpening = false }
             do {
                 try await model.screenTime.letIn(look: match.me.look)
-                failure = nil
                 isIn = true
             } catch {
                 failure = error.localizedDescription
@@ -151,5 +182,9 @@ struct PauseView: View {
             guard !Task.isCancelled else { return }
             secondsToWait -= 1
         }
+        guard !isStaying else { return }
+        var news = AttributedString("Open anyway is available.")
+        news.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(news).post()
     }
 }
