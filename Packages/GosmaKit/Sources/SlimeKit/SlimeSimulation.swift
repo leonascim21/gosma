@@ -3,11 +3,11 @@ import SwiftUI
 
 /// Keeps one slime alive between frames. Deliberately not observable: the timeline asks for each
 /// frame, so nothing here should invalidate a view.
-final class SlimeSimulation {
+final class SlimeSimulation: TouchableSlimes {
     var size = CGSize.zero
+    var touchStart: Date?
     private var slime: SlimeCharacter?
     private var clock = FrameClock()
-    private var touchStart: Date?
 
     func tick(to date: Date, look: SlimeLook, mood: SlimeMood, vitality: Double, isCalm: Bool) -> SlimeCharacter {
         var current = slime.take()
@@ -21,28 +21,26 @@ final class SlimeSimulation {
         return current
     }
 
-    func drag(from start: CGPoint, by translation: CGSize, at date: Date) {
+    // MARK: Touch
+
+    func grab(at point: CGPoint) {
+        let scale = SlimeStage.scale(in: size), floor = SlimeStage.floor(in: size)
+        guard scale > 0 else { return }
+        slime?.grab(at: Vec(point.x - floor.x, point.y - floor.y) / scale)
+    }
+
+    func pull(by translation: CGSize) {
         let scale = SlimeStage.scale(in: size)
         guard scale > 0 else { return }
-        if touchStart == nil {
-            touchStart = date
-            let floor = SlimeStage.floor(in: size)
-            slime?.grab(at: Vec(start.x - floor.x, start.y - floor.y) / scale)
-        }
         slime?.pull(by: Vec(translation.width, translation.height) / scale)
     }
 
-    func finishTouch(translation: CGSize, at date: Date) {
-        if let touchStart, date.timeIntervalSince(touchStart) < 0.35, Vec(translation.width, translation.height).length < 10 {
-            slime?.tickle()
-        }
-        endTouch()
+    func poke() -> Bool {
+        slime?.tickle()
+        return slime != nil
     }
 
-    func endTouch() {
-        touchStart = nil
-        slime?.release()
-    }
+    func release() { slime?.release() }
 }
 
 /// Turns timeline dates into steps, swallowing pauses.
@@ -54,6 +52,10 @@ struct FrameClock {
         guard let last else { return 0 }
         let elapsed = date.timeIntervalSince(last)
         // A long gap means we were paused: carry on from where we stopped.
-        return elapsed > 0.25 ? 1.0 / 60 : max(elapsed, 0)
+        guard elapsed <= 0.25 else { return 1.0 / 60 }
+        // Frame dates are a hair off the display's rhythm. Taken literally, that hair costs one frame a
+        // step and gives it to the next, which shows as judder.
+        let whole = (elapsed / SoftBody.timeStep).rounded() * SoftBody.timeStep
+        return max(abs(elapsed - whole) < 0.001 ? whole : elapsed, 0)
     }
 }

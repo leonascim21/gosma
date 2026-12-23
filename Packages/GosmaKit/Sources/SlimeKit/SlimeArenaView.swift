@@ -29,6 +29,8 @@ public struct ArenaAttack: Hashable, Identifiable, Sendable {
 /// Both slimes face to face. Setting a new `attack` plays it once: `onImpact` fires on the frame
 /// of contact (update health then), `onFinished` when the attacker is back in place.
 ///
+/// Between attacks the slimes can be poked and pulled. Touches never reach a fight.
+///
 /// Attacks set while another plays wait their turn. If the view goes away mid-attack, the
 /// callbacks still owed are delivered right then, so health never gets stuck on a missed frame.
 public struct SlimeArenaView: View {
@@ -37,6 +39,8 @@ public struct SlimeArenaView: View {
 
     @State private var simulation = ArenaSimulation()
     @State private var isVisible = true
+    /// Slimes that only breathe look the same at half the frames, which is easier on the battery.
+    @State private var isLively = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -50,12 +54,14 @@ public struct SlimeArenaView: View {
 
     public var body: some View {
         // Without an interval, frame dates come unevenly spaced and the motion stutters.
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isVisible || scenePhase != .active)) { timeline in
+        TimelineView(.animation(minimumInterval: isLively ? 1.0 / 60 : 1.0 / 30, paused: !isVisible || scenePhase != .active)) { timeline in
             let frame = simulation.tick(to: timeline.date, left: left, right: right, attack: attack, isCalm: reduceMotion)
             Canvas { context, size in frame.scene.draw(in: context, size: size) }
                 // Callbacks may change the caller's state, which isn't allowed while rendering.
                 .onChange(of: frame.eventCount, initial: true) { deliver(simulation.takeEvents()) }
+                .onChange(of: frame.scene.isLively, initial: true) { _, isLively in self.isLively = isLively }
         }
+        .modifier(SlimeTouch(simulation))
         .onAppear { isVisible = true }
         .onDisappear {
             isVisible = false
@@ -77,7 +83,9 @@ public struct SlimeArenaView: View {
 }
 
 /// Keeps the scene alive between frames. Not observable, for the same reason as `SlimeSimulation`.
-final class ArenaSimulation {
+final class ArenaSimulation: TouchableSlimes {
+    var size = CGSize.zero
+    var touchStart: Date?
     private var scene: ArenaScene?
     private var clock = FrameClock()
     private var pending: [ArenaEvent] = []
@@ -102,4 +110,14 @@ final class ArenaSimulation {
     }
 
     func flush() -> [ArenaEvent] { takeEvents() + (scene?.flush() ?? []) }
+
+    // MARK: Touch
+
+    func grab(at point: CGPoint) { scene?.grab(at: point, in: size) }
+
+    func pull(by translation: CGSize) { scene?.pull(by: translation, in: size) }
+
+    func poke() -> Bool { scene?.poke() ?? false }
+
+    func release() { scene?.release() }
 }

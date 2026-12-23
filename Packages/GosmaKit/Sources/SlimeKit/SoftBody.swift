@@ -6,6 +6,8 @@ import Foundation
 /// Advances only in fixed steps, so the same inputs give the same wobble at any frame rate.
 struct SoftBody: Sendable {
     static let timeStep = 1.0 / 120
+    /// Where clocks that count these steps start: midway, so rounding never tips a step into the next frame.
+    static let midStep = timeStep / 2
 
     private(set) var points: [Vec]
     private(set) var velocities: [Vec]

@@ -23,7 +23,7 @@ struct FacePainter {
 
     private var origin: Vec {
         let frame = slime.frame
-        var origin = frame.map(Vec(slime.facing * 9, -55))
+        var origin = frame.map(slime.faceCenter)
         // The face makes way for the hat.
         origin.y = max(origin.y, min(hat.brim + max(max(12, browReach) * scale.y, lensReach * rigid.y), -17))
         return origin
@@ -59,16 +59,17 @@ struct FacePainter {
 
     func draw(in context: GraphicsContext) {
         let origin = origin, scale = scale, relief = relief, rigid = rigid, angle = slime.frame.tilt * 0.9
-        let head = HeadFit(outline: slime.frame.outline.map { ($0 - origin).rotated(by: -angle) / rigid }, tones: tones)
-        let eyewear = EyewearArt(slime.look.eyewear, facing: slime.facing, head: head)
+        // Fitting eyewear means walking the whole outline, so bare faces skip it.
+        let eyewear = slime.look.eyewear == .none ? nil : EyewearArt(slime.look.eyewear, facing: slime.facing, head: HeadFit(
+            outline: slime.frame.outline.map { ($0 - origin).rotated(by: -angle) / rigid }, tones: tones))
         context.at(origin.point, angle: angle, scale: scale) { context in
-            context.at(.zero, scale: relief) { eyewear.drawContact(in: $0) }
+            if let eyewear { context.at(.zero, scale: relief) { eyewear.drawContact(in: $0) } }
             let hidden = hiddenEyes
             for side in [-1.0, 1.0] where !hidden.contains(side) { drawEye(side, in: context) }
             drawMouth(in: context)
             // The eyepatch strap runs where the open eye's brow would be.
             for side in slime.look.eyewear == .eyepatch ? [-1.0] : [-1.0, 1.0] { drawBrow(side, in: context) }
-            context.at(.zero, scale: relief) { eyewear.draw(in: $0) }
+            if let eyewear { context.at(.zero, scale: relief) { eyewear.draw(in: $0) } }
             drawSweat(in: context)
         }
     }

@@ -78,7 +78,7 @@ package struct TouchStill: View {
                 let moved = CGSize(width: translation.width * progress, height: translation.height * progress)
                 simulation.drag(from: start, by: moved, at: began + time)
             } else if time - lift < 1.0 / 60 {
-                simulation.finishTouch(translation: translation, at: began + time)
+                _ = simulation.finishTouch(translation: translation, at: began + time)
             }
             slime = tick(time)
         }
