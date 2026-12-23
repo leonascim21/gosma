@@ -5,6 +5,7 @@ struct ResultHeader: View {
     let match: Match
     let result: MatchResult
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 46
+    @AccessibilityFocusState private var isTitleFocused: Bool
 
     var body: some View {
         VStack(spacing: 8) {
@@ -13,6 +14,7 @@ struct ResultHeader: View {
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(.ink)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($isTitleFocused)
             Text(detail)
                 .font(.copy)
                 .foregroundStyle(.inkSoft)
@@ -25,6 +27,8 @@ struct ResultHeader: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
+        // The duel can end with nobody touching the screen, so VoiceOver has to be taken to the news.
+        .task(id: result) { isTitleFocused = true }
     }
 
     private var rivalName: String { match.rival?.name ?? "Your rival" }
@@ -60,39 +64,30 @@ struct ResultStats: View {
                 stat(for: match.side)
                 stat(for: match.side.opponent)
             }
-            if let duration {
-                Text("From invite to finish: \(duration)")
-                    .font(.note)
-                    .foregroundStyle(.inkSoft)
-            }
+            Text("Time that turned into hits")
+                .font(.note)
+                .foregroundStyle(.inkSoft)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
     }
 
     private func stat(for side: Side) -> some View {
-        VStack(spacing: 2) {
+        let name = match.duel[side]?.name ?? ""
+        return VStack(spacing: 2) {
             Text(match.minutesSpent(by: side).asScreenTime)
-                .accessibilityLabel(match.minutesSpent(by: side).asSpokenScreenTime)
                 .font(.heading)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(.ink)
-            Text("that cost \(match.duel[side]?.name ?? "")")
+            Text(name)
                 .font(.note)
                 .foregroundStyle(.inkSoft)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var duration: String? {
-        guard let end = match.endedAt else { return nil }
-        let seconds = end.timeIntervalSince(match.duel.createdAt)
-        guard seconds >= 60 else { return "less than a minute" }
-        return Duration.seconds(seconds).formatted(
-            .units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 2).locale(.unitedStates)
-        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityValue(match.minutesSpent(by: side).asSpokenScreenTime)
     }
 }
 
@@ -101,10 +96,24 @@ struct ResultActions: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button("Rematch") {
-            if match.isPractice { model.startPractice() } else { model.sheet = .setup(match.rules) }
+        if match.isPractice {
+            Button("Challenge a friend") { model.sheet = .setup(DuelRules()) }
+                .buttonStyle(.primary)
+            Button("Play again") { model.startPractice() }
+                .buttonStyle(.secondary)
+        } else if let offer = model.rematchOffer {
+            let news = "\(offer.host.name) wants a rematch."
+            Text(news)
+                .font(.note)
+                .foregroundStyle(.ink)
+                .multilineTextAlignment(.center)
+                .onAppear { AccessibilityNotification.Announcement(news).post() }
+            Button("Accept rematch") { model.sheet = .join(code: offer.id) }
+                .buttonStyle(.primary)
+        } else {
+            Button("Rematch") { model.sheet = .setup(match.rules) }
+                .buttonStyle(.primary)
         }
-        .buttonStyle(.primary)
         Button("Back to home") { model.leaveMatch() }
             .buttonStyle(.quiet)
     }

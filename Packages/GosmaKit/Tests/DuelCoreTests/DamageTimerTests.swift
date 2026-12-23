@@ -97,6 +97,18 @@ private func at(_ minutes: Double) -> Date { noon + minutes * 60 }
         #expect(timer.refillsAt(from: at(43.1)) == at(45))
     }
 
+    @Test func `turning around after a false mark doesn't refill the timer`() {
+        timer.openPass(at: at(0))
+        use(1...14, from: 0)
+        timer.leave(at: at(14))
+        timer.openPass(at: at(20))
+        #expect(reach(1, at: 20.03) == .falseMark)
+        #expect(self.restart(at: 20.03) != nil)
+        timer.leave(at: at(20.1), wentIn: false)
+        #expect(timer.minutesLeft(at: at(20.1)) == 1)
+        #expect(timer.refillsAt(from: at(20.1)) == at(44))
+    }
+
     @Test func `a break inside a pass isn't charged`() {
         timer.openPass(at: at(0))
         #expect(reach(1, at: 2.5) == .counted) // Out for a minute and a half of that.

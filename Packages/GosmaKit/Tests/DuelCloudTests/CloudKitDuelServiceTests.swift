@@ -159,6 +159,23 @@ struct CloudKitDuelServiceTests {
         #expect(try await service(for: "ana").fetch(code: code).host.forfeitedAt == surrender)
     }
 
+    @Test func `a rematch reaches the rival through the duel that ended, until it is taken back`() async throws {
+        let code = try await service(for: "ana").create(rules: rules, host: ana).id
+        var loser = try await service(for: "bia").join(code: code, as: bia).guest ?? bia
+        loser.forfeitedAt = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        try await service(for: "bia").publish(loser, side: .guest, code: code)
+
+        let invite = try await service(for: "bia").create(rules: rules, host: bia)
+        loser.rematch = invite.id
+        try await service(for: "bia").publish(loser, side: .guest, code: code)
+
+        let rival = try await service(for: "ana").fetch(code: code).guest
+        #expect(rival?.rematch == invite.id)
+        #expect(try await service(for: "ana").fetch(code: invite.id) == invite)
+        try await service(for: "bia").cancel(code: invite.id)
+        await #expect(throws: DuelServiceError.notFound) { try await service(for: "ana").fetch(code: invite.id) }
+    }
+
     @Test func `two syncs of the same player at once both survive`() async throws {
         let ana = ana, code = try await service(for: "ana").create(rules: rules, host: ana).id
         let background = service(for: "ana")

@@ -13,7 +13,8 @@ public enum InviteCode {
     /// Accepts what people actually type or paste ("abc-123 "). Nil if it can't be a code.
     public static func normalize(_ text: String) -> String? {
         let cleaned = text.uppercased().filter { !$0.isWhitespace && $0 != "-" }
-        guard cleaned.count == length, cleaned.allSatisfy(alphabet.contains) else { return nil }
+        // Some letters outside ASCII count as equal to one in it, and CloudKit traps on them.
+        guard cleaned.count == length, cleaned.allSatisfy({ $0.isASCII && alphabet.contains($0) }) else { return nil }
         return cleaned
     }
 

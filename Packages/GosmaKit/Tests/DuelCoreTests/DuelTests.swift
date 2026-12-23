@@ -35,6 +35,18 @@ private func duel(host: [Hit] = [], guest: [Hit]? = []) -> Duel {
         #expect(d.phase == .finished(winner: .guest))
     }
 
+    @Test func `only a finished duel is over`() {
+        #expect(!duel(guest: nil).isOver && !duel(host: [hit("1", 1)]).isOver)
+        #expect(duel(host: [hit("1", 1), hit("2", 2)]).isOver)
+    }
+
+    @Test func `a fighter saved before there were rematches still loads`() throws {
+        let fighter = duel(host: [hit("1", 1)]).host
+        let saved = try JSONEncoder().encode(fighter)
+        #expect(!String(decoding: saved, as: UTF8.self).contains("rematch"))
+        #expect(try JSONDecoder().decode(Fighter.self, from: saved) == fighter)
+    }
+
     @Test func `merging is idempotent`() {
         var fighter = duel().host
         fighter.merge([hit("1", 1)])
@@ -51,6 +63,33 @@ private func duel(host: [Hit] = [], guest: [Hit]? = []) -> Duel {
     @Test func `unknown accessories fall back`() throws {
         let json = Data(#"{"color":"plaid","hat":"crown","eyewear":"laser"}"#.utf8)
         #expect(try JSONDecoder().decode(SlimeLook.self, from: json) == SlimeLook(color: .grape, hat: .crown))
+    }
+}
+
+@Suite struct RivalNewsTests {
+    @Test func `the rival accepting is news for the host`() {
+        #expect(RivalNews(for: .host, from: duel(guest: nil), to: duel()) == .accepted)
+        // One notification at most, and this is the one that explains the rest.
+        #expect(RivalNews(for: .host, from: duel(guest: nil), to: duel(guest: [hit("1", 1)])) == .accepted)
+        #expect(RivalNews(for: .host, from: duel(guest: nil), to: duel(guest: nil)) == nil)
+    }
+
+    @Test func `only the rival's new hits are news`() {
+        let hurtHost = duel(host: [hit("1", 1)])
+        #expect(RivalNews(for: .guest, from: duel(), to: hurtHost) == .gotHit)
+        #expect(RivalNews(for: .host, from: duel(), to: hurtHost) == nil)
+        #expect(RivalNews(for: .guest, from: hurtHost, to: hurtHost) == nil)
+    }
+
+    @Test func `the end of a duel is never given away`() {
+        let over = duel(guest: [hit("1", 1), hit("2", 2)])
+        #expect(RivalNews(for: .host, from: duel(guest: [hit("1", 1)]), to: over) == nil)
+        #expect(RivalNews(for: .host, from: duel(guest: nil), to: over) == nil)
+    }
+
+    @Test func `another duel has no news about this one`() {
+        let next = Duel(id: "XYZ789", rules: DuelRules(), createdAt: start, host: duel().host, guest: duel().guest)
+        #expect(RivalNews(for: .host, from: duel(guest: nil), to: next) == nil)
     }
 }
 
@@ -81,6 +120,7 @@ private func duel(host: [Hit] = [], guest: [Hit]? = []) -> Duel {
     @Test func `typed codes are cleaned up`() {
         #expect(InviteCode.normalize(" abc2-3456 ") == "ABC23456")
         #expect(InviteCode.normalize("ABCD210O") == nil)
+        #expect(InviteCode.normalize("\u{212A}BC23456") == nil) // The Kelvin sign, which equals a K.
         #expect(InviteCode.code(from: URL(string: "https://duel/ABC23456")!) == nil)
     }
 }

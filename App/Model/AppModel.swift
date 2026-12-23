@@ -25,6 +25,8 @@ final class AppModel {
     var syncFailure: DuelServiceError?
     /// Why this player's minutes aren't being counted, when iOS refused to start.
     var trackingFailure: ScreenTimeError?
+    /// The rival's invite to a rematch, while it can still be accepted.
+    var rematchOffer: Duel?
     /// True for a moment after opening the app, until the rival's news arrive, so attacks
     /// are acted out in the order they really happened.
     var isCatchingUp = false
@@ -69,9 +71,19 @@ final class AppModel {
 
     func createDuel(rules: DuelRules) async throws(DuelServiceError) {
         guard let profile else { return }
+        if let offer = await latestRematchOffer() {
+            sheet = .join(code: offer.id)
+            return
+        }
         let host = profile.fighter()
         let duel = try await service.create(rules: rules, host: host)
-        replaceMatch(with: Match(duel: duel, side: .host, published: host))
+        var next = Match(duel: duel, side: .host, published: host)
+        if let match, !match.isPractice, match.duel.isOver, let rival = match.rival {
+            saved.match?.updateMe { $0.rematch = duel.id }
+            next.rematchOf = Match.LastDuel(code: match.duel.id, side: match.side, rivalName: rival.name)
+        }
+        replaceMatch(with: next)
+        Task { await sync() } // Before the player leaves the app, or the rival won't hear about a rematch.
     }
 
     /// Looks at an invite without accepting it.
@@ -80,6 +92,8 @@ final class AppModel {
         if duel.host.id == profile?.id { throw .cannotJoinOwnDuel }
         // Already in, from an accept whose answer never reached this phone.
         if let guest = duel.guest, guest.id != profile?.id { throw .alreadyTaken }
+        // An old link, or a host who gave up on an invite nobody had answered.
+        if duel.isOver || duel.host.forfeitedAt != nil { throw .alreadyOver }
         return duel
     }
 
@@ -88,11 +102,13 @@ final class AppModel {
         let guest = profile.fighter()
         let duel = try await service.join(code: code, as: guest)
         replaceMatch(with: Match(duel: duel, side: .guest, published: guest))
+        updateTracking() // Both are in: no need to wait for the network.
         Task { await sync() }
     }
 
-    func cancelInvite() async throws(DuelServiceError) {
-        guard let match else { return }
+    /// - keepingSheet: true when the player is on their way to another invite.
+    func cancelInvite(keepingSheet: Bool = false) async throws(DuelServiceError) {
+        guard let match, match.rival == nil else { return } // Accepted meanwhile: giving up is another matter.
         do {
             try await service.cancel(code: match.duel.id)
         } catch .notFound {
@@ -104,7 +120,7 @@ final class AppModel {
             // Offline or signed out. Leave now; whoever still accepts finds a host who gave up.
             saved.match?.updateMe { $0.forfeitedAt = .now }
         }
-        replaceMatch(with: nil)
+        replaceMatch(with: nil, keepingSheet: keepingSheet)
     }
 
     func forfeit() {
@@ -119,7 +135,7 @@ final class AppModel {
         saved.match?.seenHitIDs.formUnion(step.hitIDs)
     }
 
-    private func replaceMatch(with next: Match?) {
+    private func replaceMatch(with next: Match?, keepingSheet: Bool = false) {
         if let match, !match.isPractice {
             if match.hasUnsentChanges {
                 saved.outbox.append(.init(fighter: match.me, side: match.side, code: match.duel.id))
@@ -128,7 +144,8 @@ final class AppModel {
         }
         syncFailure = nil
         trackingFailure = nil
-        sheet = nil
+        rematchOffer = nil
+        if !keepingSheet { sheet = nil }
         saved.match = next
     }
 
@@ -170,5 +187,10 @@ final class AppModel {
     var isBusy: Bool {
         guard let match else { return false }
         return !match.isPractice && match.result == nil
+    }
+
+    /// Something is still to be heard or to be sent. A last word can outlive its duel.
+    var needsBackgroundSync: Bool {
+        isBusy || match?.hasUnsentChanges == true || !saved.outbox.isEmpty
     }
 }

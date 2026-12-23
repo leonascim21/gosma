@@ -17,7 +17,11 @@ struct GosmaApp: App {
                 .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { scheduleRefresh() }
+            switch phase {
+            case .active: model.clearNews()
+            case .background: scheduleRefresh()
+            default: break
+            }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await refresh()
@@ -32,12 +36,15 @@ struct GosmaApp: App {
     }
 
     private func refresh() async {
+        let before = model.match
         await model.sync()
+        // The player may have opened the app in the meantime, and sees it there.
+        if UIApplication.shared.applicationState == .background { model.announceNews(since: before) }
         scheduleRefresh()
     }
 
-    /// Lets the rival see my hits, and a waiting host start counting, without opening the app.
+    /// Lets the rival see my hits or my last word, and a waiting host start counting, without opening the app.
     private func scheduleRefresh() {
-        if model.isBusy { BackgroundRefresh.schedule() }
+        if model.needsBackgroundSync { BackgroundRefresh.schedule() }
     }
 }

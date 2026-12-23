@@ -85,9 +85,14 @@ final class ScreenTimeController {
         return access == .approved
     }
 
-    /// Asks to show alerts when the slime takes damage. Returns whether they are allowed.
+    /// Asks to show alerts about the duel. Returns whether they are allowed.
     func requestNotifications() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    /// False once the player said yes or no: iOS only asks once.
+    func canAskForNotifications() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined
     }
 
     private func update(to status: AuthorizationStatus) {

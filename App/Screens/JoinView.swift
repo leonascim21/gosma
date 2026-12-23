@@ -10,8 +10,15 @@ struct JoinView: View {
     @State private var problem: String?
     /// Read once: accepting makes it true while this sheet is still sliding away.
     @State private var isAlreadyDueling = false
+    /// Whoever arrives with a code has nothing to type, unless it doesn't work.
+    @State private var isOpeningLink: Bool
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+
+    init(code: String) {
+        _code = State(initialValue: code)
+        _isOpeningLink = State(initialValue: !code.isEmpty)
+    }
 
     var body: some View {
         NavigationStack {
@@ -21,12 +28,17 @@ struct JoinView: View {
                 } else if let invite {
                     InviteDetails(invite: invite, picking: picking)
                         .transition(.opacity)
+                } else if isOpeningLink {
+                    ProgressView("Opening invite…")
+                        .font(.note)
+                        .foregroundStyle(.inkSoft)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     entry
                 }
             }
             .background(.white)
-            .navigationTitle(invite == nil ? "Join a duel" : "Invite")
+            .navigationTitle(invite == nil && !isOpeningLink ? "Join a duel" : "Invite")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -39,6 +51,7 @@ struct JoinView: View {
         .task {
             isAlreadyDueling = model.isBusy
             if !code.isEmpty, !isAlreadyDueling { await look() }
+            isOpeningLink = false
         }
     }
 
@@ -66,11 +79,50 @@ struct JoinView: View {
 
     private var isStillInviting: Bool { model.match?.rival == nil }
 
+    private var isOwnInvite: Bool { isStillInviting && InviteCode.normalize(code) == model.match?.duel.id }
+
     private var alreadyDueling: some View {
-        ContentUnavailableView {
-            Text(isStillInviting ? "Your own invite is still open" : "You’re already in a duel").font(.heading).foregroundStyle(.ink)
-        } description: {
-            Text(isStillInviting ? "Cancel it first, then open your friend’s invite again." : "Finish it before you join another.").font(.copy).foregroundStyle(.inkSoft)
+        ActionScreen {
+            VStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Text(isOwnInvite ? "This is your own invite" : isStillInviting ? "Your own invite is still open" : "You’re already in a duel")
+                    .font(.heading)
+                    .foregroundStyle(.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text(isOwnInvite ? "Send it to the rival you want to beat." : isStillInviting ? "You can only have one duel at a time." : "Finish it before you join another.")
+                    .font(.copy)
+                    .foregroundStyle(.inkSoft)
+                Spacer(minLength: 0)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Space.section)
+        } actions: {
+            if let problem { Notice(text: problem) }
+            if isStillInviting, !isOwnInvite {
+                Button("Cancel mine and see theirs") { Task { await swapInvites() } }
+                    .buttonStyle(.primary(isBusy: isBusy))
+                    .disabled(isBusy)
+            }
+        }
+    }
+
+    private func swapInvites() async {
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            // Theirs first: one that no longer works is no reason to give up mine.
+            let theirs = try await model.openInvite(code: code)
+            try await model.cancelInvite(keepingSheet: true)
+            guard model.match == nil else {
+                dismiss() // Someone accepted mine in the meantime.
+                return
+            }
+            withAnimation(.settle) {
+                invite = theirs
+                isAlreadyDueling = false
+            }
+        } catch {
+            fail(error)
         }
     }
 
@@ -86,8 +138,14 @@ struct JoinView: View {
             let found = try await model.openInvite(code: code)
             withAnimation(.settle) { invite = found }
         } catch {
-            problem = error.logged().message
+            fail(error)
         }
+    }
+
+    private func fail(_ error: DuelServiceError) {
+        problem = error.logged().message
+        // If only the network failed, the next sync brings the rival's rematch back.
+        if model.rematchOffer?.id == code { model.rematchOffer = nil }
     }
 }
 
@@ -136,7 +194,7 @@ private struct CodeField: View {
         }
         .onAppear {
             typed = code
-            isFocused = true
+            isFocused = code.isEmpty
         }
     }
 

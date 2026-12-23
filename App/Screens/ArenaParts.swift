@@ -268,6 +268,7 @@ struct PracticeControls: View {
             Text("Who just spent \(match.rules.minutesPerHit.asScreenTime) scrolling?")
                 .font(.note)
                 .foregroundStyle(.inkSoft)
+                .multilineTextAlignment(.center)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { buttons(rival) }
                 VStack(spacing: 8) { buttons(rival) }

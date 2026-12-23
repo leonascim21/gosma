@@ -8,6 +8,7 @@ struct WaitingView: View {
     @State private var isConfirmingCancel = false
     @State private var isCancelling = false
     @State private var failure: DuelServiceError?
+    @State private var canAskForNotifications = false
     @ScaledMetric(relativeTo: .largeTitle) private var codeSize = 60
     @Environment(AppModel.self) private var model
 
@@ -34,7 +35,7 @@ struct WaitingView: View {
                         .padding(.top, 24)
                         .accessibilityLabel("Invite code")
                         .accessibilityValue(code.map(String.init).joined(separator: " "))
-                    Text("Send this code to your rival.")
+                    Text(whatToDo)
                         .font(.copy)
                         .foregroundStyle(.ink)
                         .padding(.top, 8)
@@ -47,7 +48,7 @@ struct WaitingView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Space.section)
             } actions: {
-                if let problem = failure?.message ?? model.syncFailure?.waitingMessage { Notice(text: problem) }
+                notice
                 ShareLink(item: invitation, preview: SharePreview("Invite to a Gosma duel")) { Text("Send invite") }
                     .buttonStyle(.primary)
                 Button(hasCopied ? "Copied" : "Copy code", action: copy)
@@ -66,6 +67,32 @@ struct WaitingView: View {
             .background(.white)
             .navigationTitle("Waiting for your rival")
             .navigationBarTitleDisplayMode(.inline)
+        }
+        .task { canAskForNotifications = await model.screenTime.canAskForNotifications() }
+    }
+
+    private var whatToDo: String {
+        guard let last = match.rematchOf else { return "Send this code to your rival." }
+        return "\(last.rivalName) will see this in Gosma, with your last result. You can also send the code."
+    }
+
+    /// One thing at a time, the most pressing first.
+    @ViewBuilder private var notice: some View {
+        if let problem = failure?.message ?? model.syncFailure?.waitingMessage {
+            Notice(text: problem)
+        } else if let offer = model.rematchOffer {
+            Notice(text: "\(offer.host.name) asked for a rematch too.") {
+                TextLink("See theirs") { model.sheet = .join(code: offer.id) }
+            }
+        } else if canAskForNotifications {
+            Notice(text: "Want to know when they accept?") {
+                TextLink("Notify me") {
+                    Task {
+                        _ = await model.screenTime.requestNotifications()
+                        canAskForNotifications = false
+                    }
+                }
+            }
         }
     }
 
