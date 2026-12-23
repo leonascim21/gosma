@@ -1,10 +1,12 @@
 import DuelCloud
 import DuelCore
+import SlimeKit
 import SwiftUI
 
 @main
 struct GosmaApp: App {
     @State private var model = launchModel()
+    @State private var feedback = Feedback()
     @Environment(\.scenePhase) private var scenePhase
 
     init() { SystemChrome.useRoundedType() }
@@ -13,13 +15,17 @@ struct GosmaApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                .environment(feedback)
+                .environment(\.slimeListener, feedback)
                 .environment(\.locale, .unitedStates)
                 .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: model.clearNews()
-            case .background: scheduleRefresh()
+            case .background:
+                feedback.rest()
+                scheduleRefresh()
             default: break
             }
         }

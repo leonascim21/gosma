@@ -14,6 +14,7 @@ struct SlimeEditorView: View {
     @State private var category = Category.color
     @FocusState private var isNaming: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(Feedback.self) private var feedback
 
     enum Category: String, CaseIterable, Identifiable {
         case color = "Color", hat = "Head", eyewear = "Face", neckwear = "Neck"
@@ -49,7 +50,10 @@ struct SlimeEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Shuffle", systemImage: "shuffle") { look = shuffled() }
+                Button("Shuffle", systemImage: "shuffle") {
+                    look = shuffled()
+                    feedback.play(.shuffle)
+                }
             }
         }
         .safeAreaBar(edge: .bottom) {
@@ -63,7 +67,6 @@ struct SlimeEditorView: View {
         }
         // When everything scrolls, the name has to be able to move out from under the keyboard.
         .ignoresSafeArea(typeSize.isAccessibilitySize ? [] : .keyboard)
-        .sensoryFeedback(.impact(weight: .light), trigger: look)
     }
 
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -114,23 +117,23 @@ struct SlimeEditorView: View {
             switch category {
             case .color:
                 ForEach(SlimeColor.allCases, id: \.self) { color in
-                    ColorSlot(color: color, isSelected: look.color == color) { look.color = color }
+                    ColorSlot(color: color, isSelected: look.color == color) { change(\.color, to: color, .dye) }
                 }
             case .hat:
                 ForEach(SlimeHat.allCases, id: \.self) { hat in
-                    AccessorySlot(name: hat.name, isSelected: look.hat == hat) { look.hat = hat } icon: {
+                    AccessorySlot(name: hat.name, isSelected: look.hat == hat) { change(\.hat, to: hat, .dress) } icon: {
                         if hat == .none { NothingIcon() } else { AccessoryIcon(hat: hat).padding(6) }
                     }
                 }
             case .eyewear:
                 ForEach(SlimeEyewear.allCases, id: \.self) { eyewear in
-                    AccessorySlot(name: eyewear.name, isSelected: look.eyewear == eyewear) { look.eyewear = eyewear } icon: {
+                    AccessorySlot(name: eyewear.name, isSelected: look.eyewear == eyewear) { change(\.eyewear, to: eyewear, .dress) } icon: {
                         if eyewear == .none { NothingIcon() } else { AccessoryIcon(eyewear: eyewear).padding(6) }
                     }
                 }
             case .neckwear:
                 ForEach(SlimeNeckwear.allCases, id: \.self) { neckwear in
-                    AccessorySlot(name: neckwear.name, isSelected: look.neckwear == neckwear) { look.neckwear = neckwear } icon: {
+                    AccessorySlot(name: neckwear.name, isSelected: look.neckwear == neckwear) { change(\.neckwear, to: neckwear, .dress) } icon: {
                         if neckwear == .none { NothingIcon() } else { AccessoryIcon(neckwear: neckwear).padding(6) }
                     }
                 }
@@ -138,6 +141,12 @@ struct SlimeEditorView: View {
         }
         .padding(.horizontal, Space.margin)
         .padding(.vertical, 4)
+    }
+
+    private func change<Item: Equatable>(_ part: WritableKeyPath<SlimeLook, Item>, to item: Item, _ effect: Effect) {
+        guard look[keyPath: part] != item else { return }
+        look[keyPath: part] = item
+        feedback.play(effect)
     }
 
     private func shuffled() -> SlimeLook {

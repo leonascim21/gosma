@@ -29,7 +29,8 @@ public struct ArenaAttack: Hashable, Identifiable, Sendable {
 /// Both slimes face to face. Setting a new `attack` plays it once: `onImpact` fires on the frame
 /// of contact (update health then), `onFinished` when the attacker is back in place.
 ///
-/// Between attacks the slimes can be poked and pulled. Touches never reach a fight.
+/// Between attacks the slimes can be poked and pulled. Touches never reach a fight. Whatever they do
+/// is also reported to the `slimeListener` in the environment.
 ///
 /// Attacks set while another plays wait their turn. If the view goes away mid-attack, the
 /// callbacks still owed are delivered right then, so health never gets stuck on a missed frame.
@@ -43,6 +44,7 @@ public struct SlimeArenaView: View {
     @State private var isLively = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.slimeListener) private var listener
 
     public init(
         left: ArenaFighter, right: ArenaFighter, attack: ArenaAttack?,
@@ -77,6 +79,7 @@ public struct SlimeArenaView: View {
             switch event {
             case .impact(let attack): onImpact(attack)
             case .finished(let attack): onFinished(attack)
+            case .cue(let cue): listener?.hear(cue)
             }
         }
     }
@@ -85,7 +88,7 @@ public struct SlimeArenaView: View {
 /// Keeps the scene alive between frames. Not observable, for the same reason as `SlimeSimulation`.
 final class ArenaSimulation: TouchableSlimes {
     var size = CGSize.zero
-    var touchStart: Date?
+    var touch: Touch?
     private var scene: ArenaScene?
     private var clock = FrameClock()
     private var pending: [ArenaEvent] = []
@@ -109,7 +112,11 @@ final class ArenaSimulation: TouchableSlimes {
         return pending
     }
 
-    func flush() -> [ArenaEvent] { takeEvents() + (scene?.flush() ?? []) }
+    /// What is still owed when nobody is watching anymore, which leaves out the cues.
+    func flush() -> [ArenaEvent] {
+        let owed = takeEvents().filter { if case .cue = $0 { false } else { true } }
+        return owed + (scene?.flush() ?? [])
+    }
 
     // MARK: Touch
 
@@ -117,7 +124,9 @@ final class ArenaSimulation: TouchableSlimes {
 
     func pull(by translation: CGSize) { scene?.pull(by: translation, in: size) }
 
-    func poke() -> Bool { scene?.poke() ?? false }
+    var stretch: Double? { scene?.stretch }
+
+    func poke() { scene?.poke() }
 
     func release() { scene?.release() }
 }

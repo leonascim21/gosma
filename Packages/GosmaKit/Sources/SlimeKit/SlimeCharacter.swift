@@ -195,6 +195,9 @@ struct SlimeCharacter: Sendable {
         body.pull(by: translation / size)
     }
 
+    /// How far it is pulled out, or nil when nothing holds it.
+    var stretch: Double? { finger == nil ? nil : body.stretch }
+
     mutating func release() {
         guard finger != nil else { return }
         finger = nil

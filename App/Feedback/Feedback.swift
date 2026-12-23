@@ -1,0 +1,68 @@
+import DuelCore
+import Observation
+import SlimeKit
+import UIKit
+
+/// Everything the app lets the player hear and feel, apart from the system's own taps on plain controls.
+@Observable
+final class Feedback: SlimeListener {
+    var isSoundOn = Preferences.isSoundOn {
+        didSet {
+            guard isSoundOn != oldValue else { return }
+            Preferences.isSoundOn = isSoundOn
+            isSoundOn ? play(Effect(sound: .dress)) : sounds.rest()
+        }
+    }
+    var areHapticsOn = Preferences.areHapticsOn {
+        didSet {
+            guard areHapticsOn != oldValue else { return }
+            Preferences.areHapticsOn = areHapticsOn
+            areHapticsOn ? play(Effect(haptic: .poke)) : haptics.rest()
+        }
+    }
+
+    @ObservationIgnored private let sounds = SoundPlayer()
+    @ObservationIgnored private let haptics = HapticPlayer()
+
+    /// Starts the hardware ahead of something that has to be on time.
+    func prepare() {
+        guard isInFront else { return }
+        if isSoundOn { sounds.prepare() }
+        if areHapticsOn { haptics.prepare() }
+    }
+
+    func play(_ effect: Effect) {
+        guard isInFront else { return }
+        if isSoundOn, let sound = effect.sound {
+            // VoiceOver is telling the same story in words, which have to come through.
+            sounds.play(sound, volume: effect.volume * (UIAccessibility.isVoiceOverRunning ? 0.3 : 1))
+        }
+        if areHapticsOn, let haptic = effect.haptic { haptics.play(haptic) }
+    }
+
+    func hear(_ cue: SlimeCue) {
+        switch cue {
+        // On touch-down, so that a poke is on time when the finger lifts, and through a long pull, for the snap.
+        case .grabbed, .stretched: prepare()
+        default: break
+        }
+        if let effect = Effect(cue, isCalm: UIAccessibility.isReduceMotionEnabled) { play(effect) }
+    }
+
+    /// A slow swell to breathe along with, felt but never heard.
+    func breathe() {
+        guard isInFront, areHapticsOn else { return }
+        haptics.breathe()
+    }
+
+    func stopBreathing() { haptics.stopBreathing() }
+
+    /// Lets go of the hardware. The next effect takes it back.
+    func rest() {
+        sounds.rest()
+        haptics.rest()
+    }
+
+    /// A sync in the background can change what the screens show, but nobody is there to hear it.
+    private var isInFront: Bool { UIApplication.shared.applicationState == .active }
+}

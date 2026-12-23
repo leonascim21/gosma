@@ -17,8 +17,14 @@ let package = Package(
         .target(name: "DuelCloud", dependencies: ["DuelCore"]),
         // macOS tool that renders slimes to PNG, for looking at the art without a simulator.
         .executableTarget(name: "slime-snapshots", dependencies: ["SlimeKit", "DuelCore"]),
+        // The slime sounds, synthesized offline. The app ships the rendered files and does not link this.
+        .target(name: "SlimeSound"),
+        // macOS tool that renders those sounds to WAV. After changing a recipe, from this folder:
+        // swift run -c release slime-sounds ../../App/Resources/Sounds
+        .executableTarget(name: "slime-sounds", dependencies: ["SlimeSound"]),
         .testTarget(name: "DuelCoreTests", dependencies: ["DuelCore"]),
         .testTarget(name: "SlimeKitTests", dependencies: ["SlimeKit", "DuelCore"]),
         .testTarget(name: "DuelCloudTests", dependencies: ["DuelCloud", "DuelCore"]),
+        .testTarget(name: "SlimeSoundTests", dependencies: ["SlimeSound"]),
     ]
 )

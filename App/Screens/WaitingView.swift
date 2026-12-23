@@ -11,6 +11,7 @@ struct WaitingView: View {
     @State private var canAskForNotifications = false
     @ScaledMetric(relativeTo: .largeTitle) private var codeSize = 60
     @Environment(AppModel.self) private var model
+    @Environment(Feedback.self) private var feedback
 
     private var code: String { match.duel.id }
     private var invitation: String {
@@ -53,7 +54,7 @@ struct WaitingView: View {
                     .buttonStyle(.primary)
                 Button(hasCopied ? "Copied" : "Copy code", action: copy)
                     .buttonStyle(.secondary)
-                    .sensoryFeedback(.success, trigger: hasCopied) { _, copied in copied }
+                    .sensoryFeedback(.success, trigger: hasCopied) { _, copied in copied && feedback.areHapticsOn }
                 Button("Cancel invite") { isConfirmingCancel = true }
                     .buttonStyle(.quiet)
                     .disabled(isCancelling)
@@ -67,6 +68,9 @@ struct WaitingView: View {
             .background(.white)
             .navigationTitle("Waiting for your rival")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { FeedbackMenu() }
+            }
         }
         .task { canAskForNotifications = await model.screenTime.canAskForNotifications() }
     }
