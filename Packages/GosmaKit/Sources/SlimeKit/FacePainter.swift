@@ -46,11 +46,19 @@ struct FacePainter {
         }
     }
 
+    /// The mouth makes way for the lower rims.
+    private var mouthRoom: Double {
+        switch slime.look.eyewear {
+        case .roundGlasses, .monocle, .heartGlasses: 2.6
+        default: 0
+        }
+    }
+
     /// Where the mouth ends, in slime space.
-    var chin: Double { origin.y + (19 + 9 * expression.mouthOpen) * scale.y }
+    var chin: Double { origin.y + (19 + mouthRoom + 9 * expression.mouthOpen) * scale.y }
 
     func draw(in context: GraphicsContext) {
-        let origin = origin, scale = scale, relief = relief, rigid = scale * relief, angle = slime.frame.tilt * 0.9
+        let origin = origin, scale = scale, relief = relief, rigid = rigid, angle = slime.frame.tilt * 0.9
         let head = HeadFit(outline: slime.frame.outline.map { ($0 - origin).rotated(by: -angle) / rigid }, tones: tones)
         let eyewear = EyewearArt(slime.look.eyewear, facing: slime.facing, head: head)
         context.at(origin.point, angle: angle, scale: scale) { context in
@@ -59,8 +67,9 @@ struct FacePainter {
             let hidden = hiddenEyes
             for side in [-1.0, 1.0] where !hidden.contains(side) { drawEye(side, in: context) }
             drawMouth(in: context)
+            // The eyepatch strap runs where the open eye's brow would be.
+            for side in slime.look.eyewear == .eyepatch ? [-1.0] : [-1.0, 1.0] { drawBrow(side, in: context) }
             context.at(.zero, scale: relief) { eyewear.draw(in: $0) }
-            for side in [-1.0, 1.0] { drawBrow(side, in: context) }
             drawSweat(in: context)
         }
     }
@@ -189,7 +198,7 @@ struct FacePainter {
 
     private func drawMouth(in context: GraphicsContext) {
         let width = expression.mouthWidth, open = expression.mouthOpen
-        context.at(pt(gaze.x * 2 + slime.facing, 13 + gaze.y * 1.5)) { context in
+        context.at(pt(gaze.x * 2 + slime.facing, 13 + mouthRoom + gaze.y * 1.5)) { context in
             let corner = -expression.smile * 1.6
             let sag = expression.smile * 5.4
             let ripple = expression.wave * 3.2

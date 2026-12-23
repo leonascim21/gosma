@@ -32,8 +32,8 @@ struct EyewearArt {
     private let ring: Ring
 
     private static let lensRadius = 15.7
-    /// Lenses sit a little outside the eyes, clear of the mouth.
-    private static let reach = FacePainter.eyeSpacing + 1.6
+    /// Lenses sit a touch outside the eyes, which leaves the bridge room.
+    private static let reach = FacePainter.eyeSpacing + 0.9
 
     init(_ eyewear: SlimeEyewear, facing: Double, head: HeadFit) {
         self.eyewear = eyewear
@@ -62,8 +62,8 @@ struct EyewearArt {
                 let rim = rim.applying(placement(1))
                 context.shade(under: rim, shade, drop: Vec(2, 4), width: 13)
                 // It is pressed into the goo, which plumps up around the lower side and catches the light.
-                let lip = Path(ellipseAt: pt(1.3, 1.9), Self.lensRadius + 1.4, Self.lensRadius + 1.4).applying(placement(1))
-                context.shade(under: lip, tones.light.opacity(0.9), drop: .zero, width: 5.5)
+                let lip = Path(ellipseAt: pt(1, 1.5), Self.lensRadius + 1, Self.lensRadius + 1).applying(placement(1))
+                context.shade(under: lip, tones.light.opacity(0.6), drop: .zero, width: 5.5)
                 context.shade(under: chain, shade, drop: Vec(1, 2), width: 5)
                 drawGlass(rim, in: context)
             case .eyepatch:
@@ -102,7 +102,7 @@ struct EyewearArt {
     private func placement(_ side: Double) -> CGAffineTransform {
         let x = side * Self.reach * (1 - 0.05 * abs(facing)) + facing
         let across = ((x - ring.center.x) / ring.half).clamped(to: -0.8...0.8), front = (1 - across * across).squareRoot()
-        return CGAffineTransform(translationX: x, y: -1.8).rotated(by: -ring.tip * across / front * 0.8)
+        return CGAffineTransform(translationX: x, y: -1.2).rotated(by: -ring.tip * across / front * 0.8)
             .scaledBy(x: side * mix(1, front, 0.35), y: 1)
     }
 
@@ -131,10 +131,10 @@ struct EyewearArt {
     private var heart: Path {
         var heart = Path()
         heart.move(to: pt(0, 17.5))
-        heart.addCurve(to: pt(9, -16), control1: pt(11.5, 9.5), control2: pt(25, -15.5))
-        heart.addCurve(to: pt(0, -10.5), control1: pt(4, -16), control2: pt(0.8, -13.5))
-        heart.addCurve(to: pt(-9, -16), control1: pt(-0.8, -13.5), control2: pt(-4, -16))
-        heart.addCurve(to: pt(0, 17.5), control1: pt(-25, -15.5), control2: pt(-11.5, 9.5))
+        heart.addCurve(to: pt(9, -17), control1: pt(17, 9.5), control2: pt(25, -16.5))
+        heart.addCurve(to: pt(0, -12.5), control1: pt(4.5, -17), control2: pt(1.2, -15))
+        heart.addCurve(to: pt(-9, -17), control1: pt(-1.2, -15), control2: pt(-4.5, -17))
+        heart.addCurve(to: pt(0, 17.5), control1: pt(-25, -16.5), control2: pt(-17, 9.5))
         heart.closeSubpath()
         return heart
     }
@@ -145,7 +145,7 @@ struct EyewearArt {
     private var temples: Path {
         var path = Path()
         for side in [-1.0, 1.0] {
-            let hinge = pt(16.5, -6).applying(placement(side))
+            let hinge = pt(eyewear == .heartGlasses ? 19 : 16.5, -6).applying(placement(side))
             let turn = acos(((hinge.x - ring.center.x) / ring.half).clamped(to: -1...1))
             let end = side > 0 ? 0 : Double.pi
             guard side * (ring.point(end).x - hinge.x) > 0 else { continue }
@@ -221,7 +221,7 @@ struct EyewearArt {
     private func drawHearts(in context: GraphicsContext) {
         let rose = Material.rose
         onHead(context) { tube(temples, 4.4, rose, in: $0) }
-        tube(bridge(16, -4, rise: 5), 4.4, rose, in: context)
+        tube(bridge(19, -5, rise: 3.5), 4.4, rose, in: context)
         for side in [-1.0, 1.0] {
             let lens = rim.applying(placement(side))
             if !isWorn { drawGlass(lens, in: context) }
@@ -236,8 +236,8 @@ struct EyewearArt {
     /// From the rim down across the cheek and around the side, always the same length.
     private var chain: Path {
         let start = pt(11.5, 12.5).applying(placement(1))
-        let end = isWorn ? head.edge(1, at: 14) + Vec(2, 0) : Vec(start.x + 15, start.y + 17)
-        let sag = isWorn ? (46 - (end.x - start.x)).clamped(to: 12...34) : 10
+        let end = isWorn ? head.edge(1, at: 14) + Vec(2, 0) : Vec(start.x + 19, start.y + 8)
+        let sag = isWorn ? (46 - (end.x - start.x)).clamped(to: 12...34) : 15
         var chain = Path()
         chain.move(to: start)
         chain.addCurve(to: end.point, control1: pt(mix(start.x, end.x, 0.15), start.y + sag),
@@ -267,10 +267,10 @@ struct EyewearArt {
 
     // MARK: Eyepatch
 
-    /// Tilted around the head: low past the patch, high over the open eye.
+    /// Tilted around the head: low past the patch, clear of the open eye even when it looks up.
     private var strap: Ring {
-        var ring = head.ring(-5, max(-29, head.top * 0.64)).grown(isWorn ? 2.5 : -4)
-        ring.tip = 0.14
+        var ring = head.ring(-8, max(-31, head.top * 0.76)).grown(isWorn ? 2.5 : -4)
+        ring.tip = 0.12
         return ring
     }
 
@@ -300,7 +300,7 @@ struct EyewearArt {
         }
         let seam = patch.applying(CGAffineTransform(scaleX: 0.8, y: 0.8))
         context.stroke(seam, with: .color(leather.light.mixed(with: .white, 0.3).opacity(0.8)),
-                       style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [2.4, 2.8]))
+                       style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [2.4, 2.93]))
         context.fill(.heart(at: pt(0.2, 0.9), 5.6), with: .color(leather.deep.opacity(0.8)))
         context.fill(.heart(at: pt(0, 0), 5.6), Material.rose.gradient, from: pt(-4, -7), to: pt(4, 9))
     }
