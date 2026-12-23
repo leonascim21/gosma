@@ -125,8 +125,7 @@ nonisolated extension Soundtrack {
 
     private static func layer(_ name: String) -> AVAudioPCMBuffer? {
         do {
-            guard let url = ["m4a", "caf"].lazy.compactMap({ Bundle.main.url(forResource: name, withExtension: $0) }).first
-            else { throw CocoaError(.fileNoSuchFile) }
+            guard let url = Bundle.main.url(forResource: name, withExtension: "m4a") else { throw CocoaError(.fileNoSuchFile) }
             return try layer(at: url)
         } catch {
             Logger.app.error("No music “\(name)”: \(error)")

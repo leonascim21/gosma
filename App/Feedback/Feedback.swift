@@ -59,9 +59,10 @@ final class Feedback: SlimeListener {
         if areHapticsOn, let haptic = effect.haptic { haptics.play(haptic) }
     }
 
+    /// The mixer plays mono sounds 3 dB softer than their files, so the music comes down as much to stay under them.
     /// VoiceOver has to come through, so with it the music is hardly there.
     func updateMusic() {
-        sounds.play(isMusicOn ? music : .silent, volume: UIAccessibility.isVoiceOverRunning ? 0.12 : 1)
+        sounds.play(isMusicOn ? music : .silent, volume: UIAccessibility.isVoiceOverRunning ? 0.12 : 0.7)
     }
 
     func hear(_ cue: SlimeCue) {

@@ -30,7 +30,7 @@ nonisolated enum Sound: String, CaseIterable {
     var roomInMusic: Double? {
         switch self {
         case .start, .win, .loss, .draw: 0.05
-        case .thump, .splat, .splatBig: 0.4
+        case .thump, .splat, .splatBig: 0.55
         default: nil
         }
     }
