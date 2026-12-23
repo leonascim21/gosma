@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The only settings the app has, in a corner of the home screen.
+/// The only settings the app has, in a corner of the screens where slimes make themselves heard.
 struct FeedbackMenu: View {
     @Environment(Feedback.self) private var feedback
 

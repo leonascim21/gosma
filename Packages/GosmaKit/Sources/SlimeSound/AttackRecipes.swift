@@ -5,13 +5,15 @@ extension Recipe {
     static let attack = [
         Recipe("leap", seconds: 0.39, level: -17) {
             var chance = Chance(40), track = Track(seconds: 0.39)
-            let pitch = { (time: Double) in 250 * exp2(1.75 * pow(ramp(time, -0.05...0.37), 1.2)) }
-            let level = { (time: Double) in ramp(time, 0...0.05) * (1 - ramp(time, 0.17...0.36)) }
+            // Without the wobble it would be a slide whistle.
+            let wobble = { (time: Double) in ramp(time, 0...0.06) * sin(2 * .pi * 12 * time) }
+            let pitch = { (time: Double) in 250 * exp2(1.75 * pow(ramp(time, -0.05...0.37), 1.2) + 0.1 * wobble(time)) }
+            let level = { (time: Double) in ramp(time, 0...0.05) * (1 - ramp(time, 0.17...0.36)) * (1 - 0.25 * wobble(time)) }
             let stretch = Track.tone(0.38, pitch: pitch) { phase, time in
                 tanh(1.3 * (sin(phase) + 0.35 * sin(2 * phase) + 0.12 * sin(3 * phase))) * level(time)
             }
             track.add(stretch.filtered(.low, resonance: 1.3) { pitch($0) * 2.2 }, gain: 0.8)
-            track.add(.squelch(0.38, chance: &chance, resonances: 2, resonance: 4) { pitch($0) * 1.8 } level: { level($0) }, gain: 1.6)
+            track.add(.squelch(0.38, chance: &chance, resonances: 2, resonance: 4) { pitch($0) * 1.8 } level: { level($0) }, gain: 6.5)
             // The feet come unstuck.
             track.add(.bubble(420, rise: 0.8), gain: 0.5)
             track.add(.foam(0.1, count: 8, pitch: 600...1600, chance: &chance), gain: 0.3)

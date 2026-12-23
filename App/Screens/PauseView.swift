@@ -180,7 +180,7 @@ struct PauseView: View {
     // MARK: The breath
 
     /// In for half of it, out for the other half.
-    private var isBreathing: Bool { !reduceMotion && !isIn && secondsToWait > Self.breath / 2 && secondsToWait < Self.breath }
+    private var isBreathing: Bool { !reduceMotion && !isIn && !isStaying && secondsToWait > Self.breath / 2 && secondsToWait < Self.breath }
 
     private func takeABreath() async {
         while secondsToWait > 0 {

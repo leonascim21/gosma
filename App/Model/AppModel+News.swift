@@ -25,7 +25,8 @@ extension AppModel {
             content.title = "\(rival.name)’s slime got hit"
             content.body = "Come watch yours land on it."
         }
-        if Preferences.isSoundOn { content.sound = UNNotificationSound(named: .init("\(sound.files[0]).wav")) }
+        // Without any sound the phone wouldn't buzz either. Whether it may is up to iOS Settings.
+        content.sound = Preferences.isSoundOn ? UNNotificationSound(named: .init("\(sound.files[0]).wav")) : .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.newsID, content: content, trigger: nil))
     }
 

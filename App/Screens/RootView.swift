@@ -26,7 +26,10 @@ struct RootView: View {
         .animation(.settle, value: model.profile == nil)
         .animation(.settle, value: model.knock)
         .sheet(item: $model.sheet, content: sheet)
-        .onChange(of: duelOn) { if duelOn != nil { feedback.play(.start) } }
+        .onChange(of: duelOn) {
+            // A rival can accept and give up between two syncs. Then there is nothing to begin.
+            if duelOn != nil { feedback.play(model.match?.result == nil ? .start : .win) }
+        }
         .onOpenURL { model.open($0) }
         .task(id: scenePhase) {
             switch scenePhase {

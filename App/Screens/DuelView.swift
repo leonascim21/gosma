@@ -7,6 +7,8 @@ struct DuelView: View {
     let match: Match
     @State private var director = ReplayDirector()
     @State private var isConfirmingForfeit = false
+    /// The duel ended on this screen, and the player has yet to see it.
+    @State private var isResultNew = false
     @Environment(AppModel.self) private var model
     @Environment(Feedback.self) private var feedback
     @Environment(\.scenePhase) private var scenePhase
@@ -62,7 +64,12 @@ struct DuelView: View {
         }
         .animation(.settle, value: result)
         .task(id: cue) { await playNext() }
-        .onChange(of: result) { announce() }
+        .onChange(of: result) {
+            isResultNew = true
+            announce()
+        }
+        // A rival can give up while a sheet covers all this.
+        .onChange(of: scenePhase) { announce() }
     }
 
     private var isPracticing: Bool { match.isPractice && result == nil }
@@ -146,7 +153,8 @@ struct DuelView: View {
     /// Only for a result the player sees arrive, in practice too. Not on opening a finished duel, nor for
     /// whoever just gave up.
     private func announce() {
-        guard let result, scenePhase == .active, match.me.forfeitedAt == nil else { return }
+        guard isResultNew, let result, scenePhase == .active, match.me.forfeitedAt == nil else { return }
+        isResultNew = false
         switch result {
         case .won: feedback.play(.win)
         case .lost: feedback.play(.loss)
@@ -161,6 +169,7 @@ struct DuelView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Leave practice", systemImage: "xmark") { model.leaveMatch() }
             }
+            ToolbarItem(placement: .topBarTrailing) { FeedbackMenu() }
         } else if result == nil {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Options", systemImage: "ellipsis") {

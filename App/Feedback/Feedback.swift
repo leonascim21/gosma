@@ -41,8 +41,11 @@ final class Feedback: SlimeListener {
     }
 
     func hear(_ cue: SlimeCue) {
-        // On touch-down, so that a poke is on time when the finger lifts.
-        if cue == .grabbed { prepare() }
+        switch cue {
+        // On touch-down, so that a poke is on time when the finger lifts, and through a long pull, for the snap.
+        case .grabbed, .stretched: prepare()
+        default: break
+        }
         if let effect = Effect(cue, isCalm: UIAccessibility.isReduceMotionEnabled) { play(effect) }
     }
 

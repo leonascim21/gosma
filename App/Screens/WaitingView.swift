@@ -68,6 +68,9 @@ struct WaitingView: View {
             .background(.white)
             .navigationTitle("Waiting for your rival")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { FeedbackMenu() }
+            }
         }
         .task { canAskForNotifications = await model.screenTime.canAskForNotifications() }
     }

@@ -86,7 +86,13 @@ actor SoundPlayer {
                 // From here on they play whatever they are given.
                 for voice in stage.voices {
                     voice.player.stop()
-                    if #available(iOS 27, *) { try voice.player.playAudio() } else { voice.player.play() }
+                    if #available(iOS 27, *) {
+                        try voice.player.playAudio()
+                    } else {
+                        // New headphones can stop the engine at any moment. This one can't throw: it would crash.
+                        guard stage.engine.isRunning else { return nil }
+                        voice.player.play()
+                    }
                 }
             }
         } catch {
