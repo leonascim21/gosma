@@ -42,7 +42,7 @@ private struct HealthMeter: View {
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(.ink)
                 .contentTransition(.numericText(value: Double(health)))
-            HealthBar(value: Double(health) / Double(maxHealth), color: fighter.look.color.base, edge: edge)
+            HealthBar(value: Double(health) / Double(maxHealth), color: fighter.look.color, edge: edge)
                 .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: edge, vertical: .top))
@@ -79,9 +79,11 @@ struct DamageNumber: View {
     }
 }
 
-/// The rules, anything that needs attention, and the latest hits.
+/// What's wrong, the player's own timer, the rule, one offer, and the latest hits, in that order.
 struct ArenaLog: View {
     let match: Match
+    /// Nil until iOS has said, so the wrong offer never flashes by.
+    @State private var canAskForAlerts: Bool?
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight = 36
     @Environment(AppModel.self) private var model
 
@@ -102,24 +104,25 @@ struct ArenaLog: View {
             .sorted { $0.hit.date > $1.hit.date }
     }
 
+    /// Counting also stops when the duel is over, which is no reason to warn anyone while the last hits play.
+    private var isCounting: Bool { !match.isPractice && match.duel.phase == .active }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if !match.isPractice {
-                TrackingNotice(match: match)
-                if match.me.isTracking { SetupOffer() }
-                if let failure = model.syncFailure {
-                    Notice(text: failure.syncMessage) {
-                        TextLink("Try again") { Task { await model.sync() } }
-                    }
+            if isCounting { TrackingNotice(match: match) }
+            if !match.isPractice, let failure = model.syncFailure {
+                Notice(text: failure.syncMessage) {
+                    TextLink("Try again") { Task { await model.sync() } }
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
+                if isCounting { TimerStatus() }
                 Text(match.rules.price)
                     .accessibilityLabel(match.rules.spokenPrice)
-                    .font(.label)
-                    .foregroundStyle(.ink)
-                if !match.isPractice { TimerStatus() }
+                    .font(.note)
+                    .foregroundStyle(.inkSoft)
             }
+            if isCounting, match.me.isTracking { SetupOffer(canAskForAlerts: $canAskForAlerts) }
             TimelineView(.everyMinute) { timeline in
                 VStack(spacing: 0) {
                     if entries.isEmpty {
@@ -138,6 +141,10 @@ struct ArenaLog: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.settle, value: entries.map(\.id))
+        .task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            canAskForAlerts = settings.authorizationStatus == .notDetermined
+        }
     }
 
     private func row(_ entry: Entry, now: Date) -> some View {
@@ -211,12 +218,21 @@ private struct TimerStatus: View {
             if let timer = model.screenTime.timer {
                 let left = timer.minutesLeft(at: timeline.date)
                 if timer.isIn {
-                    Notice(text: "You’re in. Next hit in \(left) min.") {
+                    Notice(text: "You’re in. Next hit in \(left) min.", font: .label, announces: false) {
                         TextLink("I’m out") { Task { await model.screenTime.leave() } }
                     }
                 } else {
-                    Notice(text: timer.refillsAt(from: timeline.date).map { "\(left) min left. Full again at \($0.asClock)." } ?? "Your apps are blocked.") {
-                        TextLink("Go in") { model.knock = .init() }
+                    let advice = timer.refillAdvice(at: timeline.date)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Notice(
+                            text: advice == nil ? "Your apps are blocked." : "\(left) min until your next hit.",
+                            font: .label, announces: false
+                        ) {
+                            TextLink("Go in") { model.knock = .init() }
+                        }
+                        if let advice {
+                            Text(advice).font(.note).foregroundStyle(.inkSoft)
+                        }
                     }
                 }
             }
@@ -226,33 +242,31 @@ private struct TimerStatus: View {
 
 /// Offers what makes the duel work better, one thing at a time: alerts first, and only then lets iOS ask.
 private struct SetupOffer: View {
-    @State private var isUndecided = false
+    @Binding var canAskForAlerts: Bool?
+    @AppStorage("declinedAlerts") private var hasDeclinedAlerts = false
     @AppStorage("declinedShortcuts") private var hasDeclinedShortcuts = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Group {
-            if isUndecided {
-                Notice(text: "Want to know when your slime gets hit?") {
+        if canAskForAlerts == true, !hasDeclinedAlerts {
+            Notice(text: "Want to know when your slime gets hit?", announces: false) {
+                HStack(spacing: 16) {
                     TextLink("Notify me") {
                         Task {
                             _ = await model.screenTime.requestNotifications()
-                            isUndecided = false
+                            canAskForAlerts = false
                         }
                     }
-                }
-            } else if !hasDeclinedShortcuts, !model.screenTime.hasRun(.opened) {
-                Notice(text: "Have Gosma step in by itself, with Shortcuts.") {
-                    HStack(spacing: 16) {
-                        TextLink("Set up") { model.sheet = .shortcuts }
-                        TextLink("No thanks") { hasDeclinedShortcuts = true }
-                    }
+                    TextLink("No thanks") { hasDeclinedAlerts = true }
                 }
             }
-        }
-        .task {
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            isUndecided = settings.authorizationStatus == .notDetermined
+        } else if canAskForAlerts != nil, !hasDeclinedShortcuts, !model.screenTime.hasRun(.opened) {
+            Notice(text: "Have Gosma step in by itself, with Shortcuts.", announces: false) {
+                HStack(spacing: 16) {
+                    TextLink("Set up") { model.sheet = .shortcuts }
+                    TextLink("No thanks") { hasDeclinedShortcuts = true }
+                }
+            }
         }
     }
 }
@@ -260,6 +274,7 @@ private struct SetupOffer: View {
 /// Stands in for real screen time, so the game can be tried without a friend.
 struct PracticeControls: View {
     let match: Match
+    @State private var hasSeenPause = false
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -280,9 +295,19 @@ struct PracticeControls: View {
 
     @ViewBuilder private func buttons(_ rival: String) -> some View {
         let time = match.rules.minutesPerHit.asSpokenScreenTime
-        Button("You") { model.simulateHit(on: match.side) }
+        Button("You", action: scroll)
             .accessibilityLabel("You just spent \(time) scrolling")
         Button(rival) { model.simulateHit(on: match.side.opponent) }
             .accessibilityLabel("\(rival) just spent \(time) scrolling")
+    }
+
+    /// The first time, the player meets the pause that a real duel puts in the way. Only once: they came to see a fight.
+    private func scroll() {
+        if match.me.hits.isEmpty, !hasSeenPause {
+            hasSeenPause = true
+            model.knock = .init()
+        } else {
+            model.simulateHit(on: match.side)
+        }
     }
 }

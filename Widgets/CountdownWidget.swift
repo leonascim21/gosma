@@ -7,6 +7,9 @@ import WidgetKit
 
 @main
 struct CountdownWidget: Widget {
+    /// iOS cuts off whatever doesn't fit, and neither place can grow.
+    fileprivate static let largestType = DynamicTypeSize.xxxLarge
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CountdownAttributes.self) { context in
             LockScreenCountdown(attributes: context.attributes, state: context.state.shown(isStale: context.isStale))
@@ -27,12 +30,12 @@ struct CountdownWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Text(state.caption(damage: context.attributes.damage))
-                            .font(.system(.subheadline, design: .rounded, weight: .medium))
+                        Caption(text: state.caption(damage: context.attributes.damage))
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 8)
                         LeaveButton(fill: .white, text: .black)
                     }
+                    .dynamicTypeSize(...Self.largestType)
                 }
             } compactLeading: {
                 SlimePortrait(look: context.attributes.look, mood: state.mood).frame(width: 26, height: 26)
@@ -68,13 +71,13 @@ private struct LockScreenCountdown: View {
                     LeaveButton(fill: Self.ink, text: .white)
                 }
                 bar
-                Text(state.caption(damage: attributes.damage))
-                    .font(.system(.subheadline, design: .rounded, weight: .medium))
+                Caption(text: state.caption(damage: attributes.damage))
                     .foregroundStyle(Self.inkSoft)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .dynamicTypeSize(...CountdownWidget.largestType)
         .environment(\.colorScheme, .light)
     }
 
@@ -108,6 +111,17 @@ private struct Clock: View {
     }
 }
 
+private struct Caption: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(.subheadline, design: .rounded, weight: .medium))
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+    }
+}
+
 private struct LeaveButton: View {
     let fill: Color
     let text: Color
@@ -120,8 +134,12 @@ private struct LeaveButton: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .background(fill, in: .capsule)
+                // A near miss would open Gosma instead of stopping the clock.
+                .frame(minHeight: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .fixedSize()
     }
 }
 

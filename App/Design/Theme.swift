@@ -1,3 +1,5 @@
+import DuelCore
+import SlimeKit
 import SwiftUI
 import UIKit
 
@@ -8,6 +10,11 @@ extension ShapeStyle where Self == Color {
     static var inkSoft: Color { Color(red: 0.40, green: 0.39, blue: 0.43) }
     static var fog: Color { Color(red: 0.955, green: 0.955, blue: 0.962) }
     static var hairline: Color { Color(red: 0.89, green: 0.89, blue: 0.90) }
+}
+
+extension SlimeColor {
+    /// Dark enough to stand out on white, even for a lemon slime.
+    var onWhite: Color { deep.mix(with: .ink, by: 0.4) }
 }
 
 enum Space {

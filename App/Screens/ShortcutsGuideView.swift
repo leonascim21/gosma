@@ -1,4 +1,6 @@
 import AppIntents
+import FamilyControls
+import ManagedSettings
 import SwiftUI
 
 /// Walks the player through two Shortcuts automations. Apple lets no app create them, so all we can do is explain it well.
@@ -14,6 +16,7 @@ struct ShortcutsGuideView: View {
                     Text("Gosma can step in the moment you open an app, and stop the clock when you leave. It takes two automations.")
                         .font(.copy)
                         .foregroundStyle(.inkSoft)
+                    if model.screenTime.selectionCount > 0 { YourApps(selection: model.screenTime.selection) }
                     recipe(
                         "1. When an app opens", .opened,
                         steps: openingSteps
@@ -90,5 +93,62 @@ struct ShortcutsGuideView: View {
                 }
             }
         }
+    }
+}
+
+/// What the player picked, to copy into Shortcuts. iOS draws the names; Gosma never learns them.
+private struct YourApps: View {
+    private enum Choice: Hashable {
+        case app(ApplicationToken), category(ActivityCategoryToken), website(WebDomainToken)
+    }
+
+    let selection: FamilyActivitySelection
+    @State private var isShowingAll = false
+
+    /// Few enough to keep the steps close.
+    private static let shownAtFirst = 8
+
+    private var choices: [Choice] {
+        selection.applicationTokens.map(Choice.app)
+            + selection.categoryTokens.map(Choice.category)
+            + selection.webDomainTokens.map(Choice.website)
+    }
+
+    var body: some View {
+        let choices = choices
+        let shown = isShowingAll ? choices : Array(choices.prefix(Self.shownAtFirst))
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your apps")
+                .font(.heading)
+                .foregroundStyle(.ink)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(shown, id: \.self) { label(for: $0) }
+                .font(.copy)
+                .foregroundStyle(.ink)
+            if shown.count < choices.count {
+                TextLink("And \(choices.count - shown.count) more") { isShowingAll = true }
+                    .font(.note)
+                    .foregroundStyle(.ink)
+                    .buttonStyle(.pressable)
+            }
+            Text(note)
+                .font(.note)
+                .foregroundStyle(.inkSoft)
+        }
+    }
+
+    @ViewBuilder private func label(for choice: Choice) -> some View {
+        switch choice {
+        case .app(let token): Label(token)
+        case .category(let token): Label(token)
+        case .website(let token): Label(token)
+        }
+    }
+
+    private var note: String {
+        var lines = ["Only you can see this list."]
+        if !selection.categoryTokens.isEmpty { lines.append("For a category, pick the apps you use from it.") }
+        if !selection.webDomainTokens.isEmpty { lines.append("Shortcuts can’t step in on websites.") }
+        return lines.joined(separator: " ")
     }
 }

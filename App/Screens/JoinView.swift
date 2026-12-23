@@ -128,6 +128,7 @@ struct JoinView: View {
 
     private func look() async {
         guard !isBusy else { return }
+        problem = nil
         guard let code = InviteCode.normalize(code) else {
             problem = "That code isn’t right. Codes never use 0, 1, I, L, or O."
             return
@@ -234,6 +235,10 @@ private struct InviteDetails: View {
                         .accessibilityLabel("\(invite.rules.spokenPrice) \(invite.rules.spokenReset) You both start with \(invite.rules.maxHealth). First to hit zero loses.")
                         .font(.copy)
                         .foregroundStyle(.inkSoft)
+                    Text(invite.rules.total)
+                        .accessibilityLabel(invite.rules.spokenTotal)
+                        .font(.note)
+                        .foregroundStyle(.inkSoft)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 AppsSection(picking: picking)
@@ -256,6 +261,7 @@ private struct InviteDetails: View {
     }
 
     private func accept() async {
+        failure = nil
         isAccepting = true
         defer { isAccepting = false }
         do {

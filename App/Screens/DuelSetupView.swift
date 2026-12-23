@@ -17,7 +17,15 @@ struct DuelSetupView: View {
         NavigationStack {
             ActionScreen {
                 VStack(alignment: .leading, spacing: 22) {
-                    RulesSentence(rules: rules)
+                    VStack(alignment: .leading, spacing: 8) {
+                        RulesSentence(rules: rules)
+                        Text(rules.total)
+                            .accessibilityLabel(rules.spokenTotal)
+                            .font(.note)
+                            .foregroundStyle(.inkSoft)
+                            .contentTransition(.numericText())
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     AppsSection(picking: picking)
                     ChoiceRow(title: "Minutes per hit", choices: DuelRules.minuteChoices, selection: $rules.minutesPerHit) { "\($0) minutes" }
                     ChoiceRow(title: "Minutes away to reset the timer", choices: DuelRules.cooldownChoices, selection: $rules.cooldownMinutes) { "\($0) minutes" }
@@ -53,6 +61,7 @@ struct DuelSetupView: View {
     }
 
     private func create() async {
+        failure = nil
         isCreating = true
         defer { isCreating = false }
         do {

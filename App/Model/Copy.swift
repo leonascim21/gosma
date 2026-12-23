@@ -48,6 +48,21 @@ extension DuelRules {
     var spokenReset: String { "Stay out \(cooldownMinutes.asSpokenScreenTime) to reset the timer." }
     /// "Every hour" reads better than "every 1h".
     var period: String? { minutesPerHit == 60 ? "hour" : nil }
+
+    /// How much it takes to lose: "10 hits and your slime is a puddle, 2h 30m in all."
+    var total: String { knockout(after: minutesToKnockout.asScreenTime) }
+    var spokenTotal: String { knockout(after: minutesToKnockout.asSpokenScreenTime) }
+    private var minutesToKnockout: Int { hitsToKnockout * minutesPerHit }
+    private func knockout(after time: String) -> String {
+        "\(hitsToKnockout) \(hitsToKnockout == 1 ? "hit" : "hits") and your slime is a puddle, \(time) in all."
+    }
+}
+
+extension DamageTimer {
+    /// How to get the minutes already used back. Nil when there are none, or while the player is in.
+    func refillAdvice(at now: Date) -> String? {
+        refillsAt(from: now).map { "Stay out until \($0.asClock) and the timer refills." }
+    }
 }
 
 extension DuelServiceError {
