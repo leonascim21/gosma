@@ -46,6 +46,7 @@ extension AppModel {
                     try await publishChanges()
                 }
                 syncFailure = nil
+                await lookForRematch()
             }
         } catch {
             guard !Task.isCancelled else { return }
@@ -63,7 +64,7 @@ extension AppModel {
 
     /// Apps are only blocked, and minutes only count, while both players are in: watching starts at the first sync
     /// that sees the rival and stops with the duel.
-    private func updateTracking() {
+    func updateTracking() {
         collectHits() // The last one may have landed while we were on the network, and ended the duel.
         guard let match, !match.isPractice else { return }
         switch match.duel.phase {

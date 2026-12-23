@@ -16,7 +16,7 @@ struct RecordCodingTests {
     @Test func `a fighter survives the round trip`() throws {
         let fighter = Fighter(
             name: "Zé da Gosma", look: SlimeLook(color: .sky, hat: .wizard, eyewear: .monocle, neckwear: .bell),
-            hits: [Hit(id: "2026-1-2.abc.1", date: .now, damage: 10)], isTracking: true, forfeitedAt: .now
+            hits: [Hit(id: "2026-1-2.abc.1", date: .now, damage: 10)], isTracking: true, forfeitedAt: .now, rematch: "GSM23456"
         )
         let record = try RecordCoding.newFighter(fighter, code: "ABCDEF", side: .guest)
         #expect(record.recordID.recordName == "ABCDEF-guest")
@@ -28,7 +28,7 @@ struct RecordCodingTests {
         let id = UUID()
         let bare = try decode(#"{"id":"\#(id)"}"#)
         #expect(bare == Fighter(id: id, name: "Rival", look: SlimeLook()))
-        let wrongTypes = try decode(#"{"id":"\#(id)","name":7,"look":"x","hits":{},"isTracking":"sim","forfeitedAt":[]}"#)
+        let wrongTypes = try decode(#"{"id":"\#(id)","name":7,"look":"x","hits":{},"isTracking":"sim","forfeitedAt":[],"rematch":7}"#)
         #expect(wrongTypes == bare)
     }
 
@@ -61,6 +61,13 @@ struct RecordCodingTests {
         """#)
         #expect(fighter.hits.map(\.id) == ["early", "late", "huge"])
         #expect(fighter.hits.map(\.damage) == [1, 10, 100])
+    }
+
+    @Test(arguments: [
+        ("gsm2-3456", "GSM23456"), ("", nil), ("GSM2345", nil), ("GSM2345O", nil), ("GSM23456/../X", nil),
+    ] as [(String, String?)])
+    func `a rematch is a code that could be real, or nothing`(raw: String, code: String?) throws {
+        #expect(try decode(#"{"id":"\#(UUID())","rematch":"\#(raw)"}"#).rematch == code)
     }
 
     @Test(arguments: ["1e300", "-1e300"])

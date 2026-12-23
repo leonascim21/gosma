@@ -59,10 +59,12 @@ public struct Fighter: Codable, Hashable, Identifiable, Sendable {
     /// False while Screen Time isn't watching this player, so the rival can tell.
     public var isTracking: Bool
     public var forfeitedAt: Date?
+    /// The code of the invite this player created for a rematch, once the duel is over.
+    public var rematch: String?
 
     public init(
         id: UUID = UUID(), name: String, look: SlimeLook,
-        hits: [Hit] = [], isTracking: Bool = false, forfeitedAt: Date? = nil
+        hits: [Hit] = [], isTracking: Bool = false, forfeitedAt: Date? = nil, rematch: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -70,6 +72,7 @@ public struct Fighter: Codable, Hashable, Identifiable, Sendable {
         self.hits = hits
         self.isTracking = isTracking
         self.forfeitedAt = forfeitedAt
+        self.rematch = rematch
     }
 
     public var hitsInOrder: [Hit] {
@@ -152,5 +155,9 @@ public struct Duel: Codable, Hashable, Identifiable, Sendable {
             if hostFell == guestFell { return .finished(winner: nil) }
             return .finished(winner: hostFell > guestFell ? .host : .guest)
         }
+    }
+
+    public var isOver: Bool {
+        if case .finished = phase { true } else { false }
     }
 }

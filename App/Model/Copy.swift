@@ -57,6 +57,7 @@ extension DuelServiceError {
         case .notFound: "We can’t find that duel. Check the code with your rival."
         case .alreadyTaken: "Someone else already accepted this invite. Ask for a new code."
         case .cannotJoinOwnDuel: "That’s your own code. Send it to the rival you want to beat."
+        case .alreadyOver: "That duel is already over. Ask for a new code."
         case .offline: "You’re offline. Check your connection and try again."
         case .unknown: "Something went wrong on our end. Try again in a bit."
         }
@@ -74,7 +75,7 @@ extension DuelServiceError {
         case .notSignedIn: "Sign in to iCloud in Settings to see how your rival is doing."
         case .notFound: "This duel is no longer on iCloud. Give up to leave it."
         case .offline: "You’re offline. Your hits are saved."
-        case .alreadyTaken, .cannotJoinOwnDuel, .unknown: "Couldn’t update. Your hits are saved."
+        case .alreadyTaken, .cannotJoinOwnDuel, .alreadyOver, .unknown: "Couldn’t update. Your hits are saved."
         }
     }
 
@@ -84,7 +85,7 @@ extension DuelServiceError {
         case .notSignedIn: "Sign in to iCloud in Settings to see when your rival accepts."
         case .notFound: "This invite no longer works. Cancel it and create a new one."
         case .offline: "You’re offline. We’ll check again when you’re back."
-        case .alreadyTaken, .cannotJoinOwnDuel, .unknown: "Couldn’t check for your rival. We’ll try again soon."
+        case .alreadyTaken, .cannotJoinOwnDuel, .alreadyOver, .unknown: "Couldn’t check for your rival. We’ll try again soon."
         }
     }
 }

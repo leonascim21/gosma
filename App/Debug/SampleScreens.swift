@@ -3,8 +3,9 @@ import DuelCore
 import Foundation
 
 /// `-screen <name>` opens straight at a screen with sample data. Nothing is saved.
-/// Names: onboarding, home, setup, waiting, join, invite, practice, arena, arena-hit, knockout, result, loss, loss-open, editor,
-/// pause, pause-hit, timer, shortcuts.
+/// Names: onboarding, home, setup, waiting, join, invite, practice, practice-result, arena, arena-hit, knockout, result, rematch,
+/// loss, loss-open, editor, pause, pause-hit, timer, shortcuts.
+/// `rematch` is the result once Mia has asked for another duel, which shows up after the first sync.
 /// `live` is the exception: a duel against nobody that really blocks and counts the apps chosen on this device,
 /// with a hit every 2 minutes. Opening the app without arguments ends it.
 /// `-rivalJoins YES` with `waiting` makes the rival accept a few seconds later.
@@ -14,7 +15,10 @@ extension AppModel {
         let me = Profile(name: "Leo", look: SlimeLook(color: .grape, hat: .crown))
         let rules = DuelRules()
         let service = SampleDuelService(
-            duel: Duel(id: "GSM23456", rules: rules, createdAt: .now - 26 * 3600, host: .mia),
+            duels: [
+                Duel(id: "GSM23456", rules: rules, createdAt: .now - 26 * 3600, host: .mia),
+                Duel(id: "REMATCH2", rules: rules, createdAt: .now, host: .mia),
+            ],
             rivalJoins: UserDefaults.standard.bool(forKey: "rivalJoins")
         )
 
@@ -61,10 +65,20 @@ extension AppModel {
         case "join": return model(sheet: .join(code: ""))
         case "invite": return model(sheet: .join(code: "GSM23456"))
         case "practice": return model(.practice(for: me))
+        case "practice-result":
+            var match = Match.practice(for: me)
+            let hits = [Hit].sample("blobby", count: match.rules.hitsToKnockout, damage: match.rules.damagePerHit, hoursAgo: 0)
+            match.duel.guest?.hits = hits
+            match.seenHitIDs = Set(hits.map(\.id))
+            return model(match)
         case "arena": return model(duel(mine: 3, theirs: 5))
         case "arena-hit": return model(duel(mine: 3, theirs: 5, unseen: ["leo-1", "mia-1"]))
         case "knockout": return model(duel(mine: 6, theirs: 10, unseen: ["mia-1"]))
         case "result": return model(duel(mine: 6, theirs: 10))
+        case "rematch":
+            var match = duel(mine: 6, theirs: 10)
+            match.duel.guest?.rematch = "REMATCH2"
+            return model(match)
         case "loss": return model(duel(mine: 10, theirs: 6))
         case "loss-open":
             // Mia's phone hasn't said it is done counting, so the result could still turn around.
@@ -79,7 +93,7 @@ extension AppModel {
                 host: me.fighter(), guest: .mia
             )
             return AppModel(
-                service: SampleDuelService(duel: duel, rivalJoins: false), screenTime: ScreenTimeController(), store: nil,
+                service: SampleDuelService(duels: [duel], rivalJoins: false), screenTime: ScreenTimeController(), store: nil,
                 state: SavedState(profile: me, match: Match(duel: duel, side: .host, published: duel.host))
             )
         case "timer": return model(duel(mine: 3, theirs: 5), timer: timer(used: 14, ago: 6))
@@ -114,8 +128,8 @@ private actor SampleDuelService: DuelService {
     private var fetches = 0
     private let rivalJoins: Bool
 
-    init(duel: Duel, rivalJoins: Bool) {
-        duels[duel.id] = duel
+    init(duels: [Duel], rivalJoins: Bool) {
+        for duel in duels { self.duels[duel.id] = duel }
         self.rivalJoins = rivalJoins
     }
 

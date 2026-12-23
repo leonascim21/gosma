@@ -10,6 +10,16 @@ struct Match: Codable, Hashable {
     var seenHitIDs: Set<String> = []
     /// My fighter as the service last accepted it. Any difference still has to be sent.
     var published: Fighter?
+    /// The duel this one is a rematch of, for whoever created the invite.
+    var rematchOf: LastDuel?
+
+    /// A finished duel, where both players look for each other's invite to a rematch.
+    struct LastDuel: Codable, Hashable {
+        let code: String
+        /// Mine in that duel.
+        let side: Side
+        let rivalName: String
+    }
 
     var rules: DuelRules { duel.rules }
     var me: Fighter { duel[side]! }
@@ -79,10 +89,6 @@ extension Match {
 
     func minutesSpent(by side: Side) -> Int {
         (duel[side]?.hits.count ?? 0) * rules.minutesPerHit
-    }
-
-    var endedAt: Date? {
-        Side.allCases.compactMap { duel[$0]?.knockoutDate(under: rules) }.min()
     }
 }
 

@@ -80,7 +80,8 @@ enum RecordCoding {
             .map { Hit(id: $0.id, date: plausible($0.date), damage: min(max($0.damage, 1), rules.maxHealth)) }
         return Fighter(
             id: payload.id, name: cleanName(payload.name), look: payload.look,
-            hits: hits, isTracking: payload.isTracking, forfeitedAt: payload.forfeitedAt.map(plausible)
+            hits: hits, isTracking: payload.isTracking, forfeitedAt: payload.forfeitedAt.map(plausible),
+            rematch: payload.rematch.flatMap(InviteCode.normalize)
         )
     }
 
@@ -111,8 +112,9 @@ private struct FighterPayload: Decodable {
     let hits: [Hit]
     let isTracking: Bool
     let forfeitedAt: Date?
+    let rematch: String?
 
-    private enum CodingKeys: CodingKey { case id, name, look, hits, isTracking, forfeitedAt }
+    private enum CodingKeys: CodingKey { case id, name, look, hits, isTracking, forfeitedAt, rematch }
 
     init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -122,6 +124,7 @@ private struct FighterPayload: Decodable {
         hits = ((try? values.decode([Lenient<Hit>].self, forKey: .hits)) ?? []).compactMap(\.value)
         isTracking = (try? values.decode(Bool.self, forKey: .isTracking)) ?? false
         forfeitedAt = try? values.decode(Date.self, forKey: .forfeitedAt)
+        rematch = try? values.decode(String.self, forKey: .rematch)
     }
 }
 

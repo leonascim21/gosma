@@ -17,6 +17,7 @@ public enum DuelServiceError: Error, Hashable, Sendable {
     case notFound
     case alreadyTaken
     case cannotJoinOwnDuel
+    case alreadyOver
     case offline
     case unknown(String)
 }

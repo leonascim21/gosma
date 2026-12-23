@@ -193,7 +193,8 @@ public struct DamageTimer: Codable, Hashable, Sendable {
     public mutating func restartPass(at now: Date) -> Pass? {
         guard let old = pass, old.restarts < Self.maxRestarts else { return nil }
         carried = 0
-        let fresh = Pass(openedAt: now, minutesToHit: rules.minutesPerHit - minutesUsed, restarts: old.restarts + 1)
+        var fresh = Pass(openedAt: now, minutesToHit: rules.minutesPerHit - minutesUsed, restarts: old.restarts + 1)
+        fresh.previousUse = old.previousUse
         pass = fresh
         return fresh
     }
