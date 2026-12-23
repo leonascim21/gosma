@@ -3,147 +3,154 @@ import SwiftUI
 
 /// Draws neckwear around the slime's "neck", the ring of goo just under the smile.
 struct NeckwearArt {
-    private let neckwear: SlimeNeckwear
-    private let left, right, middle: Vec
-    private let slump: Double
-    private let sway: Double
-    private let squash: Vec
+    let neckwear: SlimeNeckwear
+    let frame: BodyFrame
+    /// The goo it lies on, for shade and reflected colour. Nil when shown by itself.
+    let tones: SlimeTones?
+    /// 0 standing, 1 melted to a puddle.
+    let melt: Double
+    /// How far it swings; nothing swings that lies on the floor.
+    let sway: Double
+    /// Soft things flatten with the goo they lie on.
+    let squash: Vec
+    /// The lowest anything may hang.
+    let floor: Double
+    /// Where on its ring the front of it is: under the smile, or out of its way on a puddle.
+    let front: Double
+    let chin: Double
 
-    init(_ neckwear: SlimeNeckwear, frame: BodyFrame, chin: Double = -30, sway: Double = 0) {
+    init(_ neckwear: SlimeNeckwear, frame: BodyFrame, tones: SlimeTones?, chin: Double = -40, facing: Double = 0, sway: Double = 0) {
         self.neckwear = neckwear
-        let sides = frame.sides(at: -26)
-        // On a puddle it slides aside instead of covering the mouth.
-        slump = 1 - smoothstep(0.42...0.56, frame.stretchY)
-        squash = Vec(1, frame.stretchY.clamped(to: 0.55...1.1))
-        let neck = frame.map(Vec(38 * slump, -18))
-        middle = Vec(neck.x, max(neck.y, min(chin + 9 * squash.y, 2 + 2.5 * slump)))
-        // A band that lost its neck lies around the foot of the puddle.
-        let foot = Vec(0, middle.y - 5)
-        left = mix(sides.left, Vec(sides.left.x * 0.86, foot.y), slump)
-        right = mix(sides.right, Vec(sides.right.x * 0.86, foot.y), slump)
-        self.sway = sway + 0.25 * slump
+        self.frame = frame
+        self.tones = tones
+        melt = 1 - smoothstep(0.44...0.66, frame.stretchY)
+        // The tongue lolls out below the mouth.
+        self.chin = chin + 6.5 * melt
+        self.sway = sway * (1 - melt)
+        squash = Vec(1, frame.stretchY.clamped(to: 0.7...1.08))
+        floor = min(frame.bounds.max.y, frame.outline[frame.outline.count / 2].y + 1) + 2 * melt
+        front = mix(.pi / 2 - 0.14 * facing, 1.0, melt)
     }
 
-    func draw(in context: GraphicsContext, clippedTo body: Path?) {
-        guard neckwear != .none else { return }
+    func draw(in context: GraphicsContext, on body: Path?) {
         switch neckwear {
         case .none: break
-        case .bowtie: drawBowtie(in: context)
-        case .scarf: drawScarf(in: context)
-        case .medal:
-            wrapped(in: context, by: body) { drawRibbon(in: $0) }
-            drawMedal(in: context)
-        case .bell:
-            drawCollar(in: context)
-            drawBell(in: context)
+        case .bowtie: drawBowtie(in: context, on: body)
+        case .scarf: drawScarf(in: context, on: body)
+        case .medal: drawMedal(in: context, on: body)
+        case .bell: drawBell(in: context, on: body)
         }
     }
 
-    private func wrapped(in context: GraphicsContext, by body: Path?, _ draw: (GraphicsContext) -> Void) {
-        if let body { context.inside(body, draw) } else { draw(context) }
+    /// Cloth around the neck from the resting height `restY` down, clear of the chin and off the floor.
+    func band(at restY: Double, thickness: Double, growth: Double, gap: Double = 5) -> Band {
+        // A puddle has no room to spare below its tongue.
+        let gap = mix(gap, 2, melt)
+        func ring(at restY: Double) -> Ring { frame.ring(at: restY).grown(growth) }
+        func dip(_ ring: Ring) -> Double { ring.point(.pi / 2).y }
+        // It slides down the goo rather than covering the mouth.
+        let height = min(restY + max(0, chin + gap - dip(ring(at: restY))), -18)
+        // A puddle has no neck: there it lies around the foot.
+        let foot = frame.foot.grown(growth), flat = thickness * 0.68
+        func melted(_ ring: Ring, _ drop: Double) -> Ring {
+            let foot = foot.grown(0, drop: drop)
+            return Ring(left: mix(ring.left, foot.left, melt), right: mix(ring.right, foot.right, melt),
+                        tip: mix(Ring.tip * min(frame.stretchY, 1), 0.05, melt))
+        }
+        var upper = melted(ring(at: height), -flat / 2), lower = melted(ring(at: height + thickness), flat / 2)
+        // Where the goo caves in below, cloth hangs straight down instead of folding to a point.
+        lower = Ring(left: Vec(min(lower.left.x, upper.left.x + 1), lower.left.y),
+                     right: Vec(max(lower.right.x, upper.right.x - 1), lower.right.y), tip: lower.tip)
+        let tall = dip(lower) - dip(upper), bottom = min(max(dip(upper), chin + gap) + tall, floor)
+        let top = min(max(dip(upper), chin + gap), bottom - tall * 0.7)
+        upper.tip += (top - dip(upper)) / max(upper.half, 1)
+        lower.tip += (bottom - dip(lower)) / max(lower.half, 1)
+        return Band(upper: upper, lower: lower)
     }
 
-    /// A band hugging the front of the body; `overhang` lets thick cloth bulge past its edge.
-    private func band(_ thickness: Double, overhang: Double) -> Path {
-        let half = thickness / 2 * squash.y
-        let a = left + Vec(-overhang, 0), b = right + Vec(overhang, 0)
-        // A quadratic passes through half its control point's height.
-        let control = Vec(middle.x, middle.y * 2 - (a.y + b.y) / 2)
-        var path = Path()
-        path.move(to: pt(a.x, a.y - half))
-        path.addQuadCurve(to: pt(b.x, b.y - half), control: pt(control.x, control.y - half))
-        path.addQuadCurve(to: pt(b.x, b.y + half), control: pt(b.x + overhang * 2.6, b.y))
-        path.addQuadCurve(to: pt(a.x, a.y + half), control: pt(control.x, control.y + half))
-        path.addQuadCurve(to: pt(a.x, a.y - half), control: pt(a.x - overhang * 2.6, a.y))
+    /// Runs `draw` clipped to the goo, with the colour of a shade on it.
+    func onGoo(_ context: GraphicsContext, _ body: Path?, _ draw: (GraphicsContext, SlimeTones) -> Void) {
+        guard let body, let tones else { return }
+        context.inside(body) { draw($0, tones) }
+    }
+
+    /// A slim, slightly padded collar. `load` is the outline of what hangs in front of it, for its shade.
+    func drawCollar(_ band: Band, _ material: Material, under load: Path, in context: GraphicsContext) {
+        if tones == nil { drawInside(of: band, material, in: context) }
+        let strap = band.outline(bulge: 1)
+        context.fill(strap, with: .color(material.base.color))
+        context.inside(strap) { context in
+            context.shade(under: band.line(0.3), material.light.opacity(0.75), drop: .zero, width: 5, steps: 8)
+            context.shade(under: band.line(1), material.deep.opacity(0.85), drop: .zero, width: 6, steps: 8)
+            context.roundOff(strap, around: band.lower.grown(2), material)
+            context.shade(under: load, material.deep.opacity(0.7), drop: Vec(0.8, 0.8), width: 7)
+            reflect(under: band.line(1), in: context)
+        }
+    }
+
+    /// The far side of a loop, seen only when nobody wears it.
+    func drawInside(of band: Band, _ material: Material, in context: GraphicsContext) {
+        let far = Path(band.upper.back + band.lower.back.reversed())
+        context.fill(far, Gradient(colors: [material.deep.color, material.deep.mixed(with: material.base, 0.55).color, material.deep.color]),
+                     from: band.upper.left.point, to: band.upper.right.point)
+    }
+
+    /// The goo throws a little of its colour back up.
+    func reflect(under edge: Path, in context: GraphicsContext, width: Double = 4) {
+        guard let tones else { return }
+        context.shade(under: edge, tones.base.opacity(0.35), drop: Vec(0, 0.5), width: width, steps: 6)
+    }
+
+    /// A gold loop closed around the band at `spot`, for something to hang from.
+    func drawLoop(around band: Band, at spot: Double, in context: GraphicsContext) {
+        let top = band.point(spot, 0), bottom = band.point(spot, 1), reach = (bottom - top).length / 2 + 1.2
+        context.at(((top + bottom) / 2).point, angle: band.upper.angle) { context in
+            let half = 2.7
+            context.fill(Path(roundedRect: CGRect(x: -half, y: -reach, width: half * 2, height: reach * 2), cornerRadius: half),
+                         Material.gold.gradient, from: pt(-half, -reach), to: pt(half * 1.2, reach * 0.8))
+            context.line(Path([pt(-0.8, 2.6 - reach), pt(-0.8, reach - 4)], closed: false), .white.opacity(0.28), 1.1)
+        }
+    }
+
+    /// Things that hang shrink a touch with a squashed body, which has less belly to hang against.
+    var hangingSize: Double { mix(0.45 + 0.55 * min(squash.y, 1), 0.86, melt) }
+}
+
+/// A strip lying around the body between two rings.
+struct Band {
+    var upper, lower: Ring
+    /// Something heavy at the turn `front` can pull it down there, into a V.
+    var front = Double.pi / 2
+    var pull = 0.0
+
+    /// `turn` as on a `Ring`; `height` 0 is the upper edge, 1 the lower.
+    func point(_ turn: Double, _ height: Double) -> Vec {
+        let across = cos(turn), peak = cos(front)
+        let slack = across > peak ? (across - peak) / (1 - peak) : (peak - across) / (1 + peak)
+        return mix(upper.point(turn), lower.point(turn), height) + Vec(0, pull * (1 - slack)).rotated(by: upper.angle)
+    }
+
+    func line(_ height: Double, from start: Double = .pi, to end: Double = 0) -> Path {
+        Path(points(height, start, end), closed: false)
+    }
+
+    /// All that shows of it, rounding the sides of the goo and standing `bulge` proud of them.
+    func outline(bulge: Double = 0) -> Path {
+        let end = 0.22, out = (upper.right - upper.left) / max(upper.half * 2, 0.001) * bulge
+        var path = line(0, from: .pi - end, to: end)
+        path.addCurve(to: point(end, 1).point, control1: (point(0, 0.15) + out).point, control2: (point(0, 0.75) + out).point)
+        path.addLines(points(1, end, .pi - end))
+        path.addCurve(to: point(.pi - end, 0).point, control1: (point(.pi, 0.75) - out).point, control2: (point(.pi, 0.15) - out).point)
         path.closeSubpath()
         return path
     }
 
-    private func drawScarf(in context: GraphicsContext) {
-        let wrap = band(16, overhang: 3)
-        context.cloth(wrap, .ruby)
-        context.inside(wrap) { context in
-            for step in stride(from: -0.8, through: 0.8, by: 0.32) {
-                let x = middle.x + step * (right.x - left.x) / 2
-                let y = middle.y + (left.y - middle.y) * step * step
-                context.line(Path([pt(x - 2, y - 12), pt(x + 3, y + 12)], closed: false), Material.cream.light.color, 5)
-            }
-            var shade = Path()
-            shade.move(to: pt(left.x, left.y + 7 * squash.y))
-            shade.addQuadCurve(to: pt(right.x, right.y + 7 * squash.y), control: pt(middle.x, middle.y * 2 - left.y + 7 * squash.y))
-            context.line(shade, Material.ruby.deep.opacity(0.4), 4)
-        }
-        context.at(pt(middle.x + 27, middle.y - 1), angle: -0.12 - sway, scale: squash) { context in
-            var tail = Path(roundedRect: CGRect(x: -7, y: 0, width: 14, height: 22), cornerRadius: 3)
-            for x in [-4.6, 0, 4.6] { tail.addPath(Path(roundedRect: CGRect(x: x - 1.6, y: 20, width: 3.2, height: 6), cornerRadius: 1.6)) }
-            context.solid(tail, .ruby)
-            context.fill(Path(CGRect(x: -7, y: 13, width: 14, height: 4.5)), with: .color(Material.cream.light.color))
-            context.solid(Path(ellipseAt: pt(0, -1), 9.5, 8.5), .ruby)
-            context.fill(Path(ellipseAt: pt(-3, -4), 3, 2), with: .color(.white.opacity(0.6)))
-        }
+    /// Part of the strip, between two turns and two heights. `slant` turns its lower edge further.
+    func strip(from start: Double = .pi, to end: Double = 0, _ heights: ClosedRange<Double> = 0...1, slant: Double = 0) -> Path {
+        Path(points(heights.lowerBound, start, end) + points(heights.upperBound, start + slant, end + slant).reversed())
     }
 
-    private func drawBowtie(in context: GraphicsContext) {
-        context.at(pt(middle.x, middle.y + 1), angle: sway * 0.7, scale: squash) { context in
-            for side in [-1.0, 1.0] {
-                context.at(.zero, scale: Vec(side, 1)) { context in
-                    var wing = Path()
-                    wing.move(to: pt(2, -3))
-                    wing.addCurve(to: pt(21, -10.5), control1: pt(8, -7), control2: pt(16, -13))
-                    wing.addQuadCurve(to: pt(21, 10.5), control: pt(25, 0))
-                    wing.addCurve(to: pt(2, 3), control1: pt(16, 13), control2: pt(8, 7))
-                    context.solid(wing, .ocean)
-                    context.inside(wing) { context in
-                        for spot in [pt(11, -4.5), pt(18.5, -6), pt(14.5, 2), pt(21, 2.5), pt(17, 9)] {
-                            context.fill(Path(ellipseAt: spot, 1.6, 1.6), with: .color(.white.opacity(0.95)))
-                        }
-                    }
-                }
-            }
-            context.solid(Path(roundedRect: CGRect(x: -5, y: -6, width: 10, height: 12), cornerRadius: 4), .ocean)
-            context.fill(Path(ellipseAt: pt(-1.4, -2.8), 1.8, 1.3), with: .color(.white.opacity(0.8)))
-        }
-    }
-
-    private func drawRibbon(in context: GraphicsContext) {
-        let knot = middle + Vec(0, 5)
-        for (edge, inset) in [(left, 13.0), (right, -13)] {
-            var strap = Path()
-            strap.move(to: pt(edge.x + inset * 0.2, edge.y - 6))
-            strap.addQuadCurve(to: knot.point, control: pt(mix(edge.x, knot.x, 0.5), knot.y - 3))
-            context.stroke(strap, with: .color(Material.ocean.deep.color), lineWidth: 9)
-            context.stroke(strap, with: .color(Material.ocean.base.color), lineWidth: 7)
-            context.stroke(strap, with: .color(Material.cream.light.color), lineWidth: 2)
-        }
-    }
-
-    private func drawMedal(in context: GraphicsContext) {
-        context.at(pt(middle.x, middle.y + 3), angle: sway * 0.8, scale: squash) { context in
-            context.at(pt(0, 9)) { context in
-                context.fill(Path(ellipseAt: pt(0.6, 1.6), 12, 12), with: .color(Material.gold.deep.opacity(0.5)))
-                context.ball(.zero, 11.5, .gold)
-                context.stroke(Path(ellipseAt: .zero, 8.8, 8.8), with: .color(Material.gold.deep.opacity(0.7)), lineWidth: 1.2)
-                context.fill(.star(at: pt(0, 0.4), 6.2), from: .white, to: Material.gold.light.color, y: -6, 6)
-            }
-        }
-    }
-
-    private func drawCollar(in context: GraphicsContext) {
-        context.cloth(band(8, overhang: 1.5), .ruby, rim: 0.9)
-    }
-
-    private func drawBell(in context: GraphicsContext) {
-        context.at(pt(middle.x, middle.y + 1), angle: sway * 1.1, scale: squash) { context in
-            context.stroke(Path(ellipseAt: pt(0, 1), 3, 3), with: .color(Material.gold.deep.color), lineWidth: 2.2)
-            context.at(pt(0, 11)) { context in
-                context.ball(.zero, 10.5, .gold)
-                var slit = Path()
-                slit.move(to: pt(-10, -0.6))
-                slit.addQuadCurve(to: pt(10, -0.6), control: pt(0, 4.6))
-                context.line(slit, Material.gold.deep.color, 1.8)
-                context.line(Path([pt(0, 4), pt(0, 8.6)], closed: false), Material.cocoa.deep.color, 2)
-                context.fill(Path(ellipseAt: pt(0, 4), 2.1, 2.1), with: .color(Material.cocoa.deep.color))
-            }
-        }
+    private func points(_ height: Double, _ start: Double, _ end: Double) -> [CGPoint] {
+        (0...24).map { point(mix(start, end, Double($0) / 24), height).point }
     }
 }

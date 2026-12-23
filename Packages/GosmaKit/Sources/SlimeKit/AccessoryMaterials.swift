@@ -14,6 +14,13 @@ struct Material: Sendable {
     static let coal = Material(light: Tone(0.42, 0.40, 0.56), base: Tone(0.19, 0.17, 0.29), deep: Tone(0.08, 0.06, 0.16))
     static let cocoa = Material(light: Tone(0.80, 0.48, 0.30), base: Tone(0.50, 0.24, 0.15), deep: Tone(0.30, 0.10, 0.09))
 
+    /// `light` and `deep` give the hue; only part of the way there is used, to keep forms nearly flat.
+    init(light: Tone, base: Tone, deep: Tone) {
+        self.light = base.mixed(with: light, 0.4)
+        self.base = base
+        self.deep = base.mixed(with: deep, 0.5)
+    }
+
     var gradient: Gradient { Gradient(colors: [light.color, base.color, deep.color]) }
 }
 
@@ -26,11 +33,24 @@ extension GraphicsContext {
         inside(path) { $0.stroke(path, with: .color(material.deep.opacity(0.55)), lineWidth: rim * 2) }
     }
 
-    /// Like `solid`, but lit straight from above, for bands much wider than they are tall.
-    func cloth(_ path: Path, _ material: Material, rim: Double = 1.2) {
-        let box = path.boundingRect
-        fill(path, material.gradient, from: pt(box.midX, box.minY - box.height * 0.2), to: pt(box.midX, box.maxY + box.height * 0.15))
-        inside(path) { $0.stroke(path, with: .color(material.deep.opacity(0.5)), lineWidth: rim * 2) }
+    /// Darkens what turns away from us on something wrapped around `ring`, more so away from the light.
+    func roundOff(_ path: Path, around ring: Ring, _ material: Material) {
+        fill(path, with: .linearGradient(Gradient(stops: [
+            .init(color: material.deep.opacity(0.55 * Self.shading), location: 0),
+            .init(color: material.deep.opacity(0), location: 0.2),
+            .init(color: material.deep.opacity(0), location: 0.6),
+            .init(color: material.deep.opacity(0.8 * Self.shading), location: 1),
+        ]), startPoint: ring.left.point, endPoint: ring.right.point))
+    }
+
+    /// A thick band around the body: lit along its upper side, turning under at the lower one.
+    func fillBand(_ band: Path, _ upper: Ring, _ lower: Ring, _ material: Material) {
+        fill(band, with: .color(material.base.color))
+        inside(band) { context in
+            let lit = zip(upper.front, lower.front).map { a, b in pt(mix(a.x, b.x, 0.22), mix(a.y, b.y, 0.22)) }
+            context.shade(under: Path(lit, closed: false), material.light.opacity(0.9), drop: .zero, width: 13)
+            context.shade(under: Path(lower.front, closed: false), material.deep.opacity(0.8), drop: Vec(0, 1), width: 11)
+        }
     }
 
     func ball(_ center: CGPoint, _ radius: Double, _ material: Material) {
@@ -39,7 +59,7 @@ extension GraphicsContext {
             material.gradient, center: pt(center.x - radius * 0.35, center.y - radius * 0.45),
             startRadius: 0, endRadius: radius * 1.6))
         fill(Path(ellipseAt: pt(center.x - radius * 0.35, center.y - radius * 0.42), radius * 0.28, radius * 0.22),
-             with: .color(.white.opacity(0.85)))
+             with: .color(.white.opacity(0.35)))
     }
 
     /// Fluffy pompom: a ring of tufts around a ball.

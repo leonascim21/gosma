@@ -71,6 +71,19 @@ extension Path {
         closeSubpath()
     }
 
+    /// Bends evenly past `points` from the first to the last, without passing through those between.
+    init(bending points: [Vec]) {
+        self.init()
+        guard let first = points.first, let last = points.last else { return }
+        move(to: first.point)
+        for i in points.indices.dropFirst() {
+            let start = points[i - 1], end = points[i]
+            let next = i + 1 < points.count ? points[i + 1] : last
+            let stop = i + 1 < points.count ? (start + end * 4 + next) / 6 : last
+            addCurve(to: stop.point, control1: mix(start, end, 1 / 3).point, control2: mix(start, end, 2 / 3).point)
+        }
+    }
+
     init(ellipseAt center: CGPoint, _ rx: Double, _ ry: Double) {
         self.init(ellipseIn: CGRect(x: center.x - rx, y: center.y - ry, width: rx * 2, height: ry * 2))
     }

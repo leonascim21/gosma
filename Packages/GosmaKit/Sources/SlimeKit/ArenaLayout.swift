@@ -6,7 +6,7 @@ import SwiftUI
 struct ArenaLayout {
     static let home = 84.0
     /// Half the floor, with room for a puddle on each side.
-    static let halfWidth = home + 108
+    static let halfWidth = home + 113
     private static let footroom = 18.0
 
     private let restingScale, leapingScale: Double

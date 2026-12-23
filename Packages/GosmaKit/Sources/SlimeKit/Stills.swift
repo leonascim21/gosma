@@ -54,9 +54,9 @@ package struct IconStill: View {
     package var body: some View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
-            context.translateBy(x: size.width * 0.5, y: size.height * 1.02)
-            context.scaleBy(x: size.width / 130, y: size.width / 130)
-            SlimePainter(slime, isPoster: true).draw(in: context)
+            context.translateBy(x: size.width * 0.5, y: size.height * 1.05)
+            context.scaleBy(x: size.width / 122, y: size.width / 122)
+            SlimePainter(slime).draw(in: context)
         }
     }
 }
