@@ -10,7 +10,7 @@ struct Ring: Sendable {
 
     let left, right: Vec
 
-    init(left: Vec, right: Vec) { (self.left, self.right) = (left, right) }
+    init(left: Vec, right: Vec, tip: Double = Self.tip) { (self.left, self.right, self.tip) = (left, right, tip) }
 
     /// A level ring around `center`, for things drawn in their own space.
     init(center: Vec = .zero, half: Double) { self.init(left: center - Vec(half, 0), right: center + Vec(half, 0)) }

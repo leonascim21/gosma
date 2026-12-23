@@ -43,7 +43,9 @@ struct NeckwearArt {
     }
 
     /// Cloth around the neck from the resting height `restY` down, clear of the chin and off the floor.
-    func band(at restY: Double, thickness: Double, growth: Double, gap: Double = 2) -> Band {
+    func band(at restY: Double, thickness: Double, growth: Double, gap: Double = 5) -> Band {
+        // A puddle has no room to spare below its tongue.
+        let gap = mix(gap, 2, melt)
         func ring(at restY: Double) -> Ring { frame.ring(at: restY).grown(growth) }
         func dip(_ ring: Ring) -> Double { ring.point(.pi / 2).y }
         // It slides down the goo rather than covering the mouth.
@@ -52,11 +54,13 @@ struct NeckwearArt {
         let foot = frame.foot.grown(growth), flat = thickness * 0.68
         func melted(_ ring: Ring, _ drop: Double) -> Ring {
             let foot = foot.grown(0, drop: drop)
-            var ring = Ring(left: mix(ring.left, foot.left, melt), right: mix(ring.right, foot.right, melt))
-            ring.tip = mix(Ring.tip * min(frame.stretchY, 1), 0.05, melt)
-            return ring
+            return Ring(left: mix(ring.left, foot.left, melt), right: mix(ring.right, foot.right, melt),
+                        tip: mix(Ring.tip * min(frame.stretchY, 1), 0.05, melt))
         }
         var upper = melted(ring(at: height), -flat / 2), lower = melted(ring(at: height + thickness), flat / 2)
+        // Where the goo caves in below, cloth hangs straight down instead of folding to a point.
+        lower = Ring(left: Vec(min(lower.left.x, upper.left.x + 1), lower.left.y),
+                     right: Vec(max(lower.right.x, upper.right.x - 1), lower.right.y), tip: lower.tip)
         let tall = dip(lower) - dip(upper), bottom = min(max(dip(upper), chin + gap) + tall, floor)
         let top = min(max(dip(upper), chin + gap), bottom - tall * 0.7)
         upper.tip += (top - dip(upper)) / max(upper.half, 1)
@@ -79,7 +83,7 @@ struct NeckwearArt {
             context.shade(under: band.line(0.3), material.light.opacity(0.75), drop: .zero, width: 5, steps: 8)
             context.shade(under: band.line(1), material.deep.opacity(0.85), drop: .zero, width: 6, steps: 8)
             context.roundOff(strap, around: band.lower.grown(2), material)
-            context.shade(under: load, material.deep.opacity(0.7), drop: Vec(0.8, 0.8), width: 7, steps: 6)
+            context.shade(under: load, material.deep.opacity(0.7), drop: Vec(0.8, 0.8), width: 7)
             reflect(under: band.line(1), in: context)
         }
     }
@@ -94,8 +98,22 @@ struct NeckwearArt {
     /// The goo throws a little of its colour back up.
     func reflect(under edge: Path, in context: GraphicsContext, width: Double = 4) {
         guard let tones else { return }
-        context.shade(under: edge, tones.base.opacity(0.45), drop: Vec(0, 0.5), width: width, steps: 5)
+        context.shade(under: edge, tones.base.opacity(0.35), drop: Vec(0, 0.5), width: width, steps: 6)
     }
+
+    /// A gold loop closed around the band at `spot`, for something to hang from.
+    func drawLoop(around band: Band, at spot: Double, in context: GraphicsContext) {
+        let top = band.point(spot, 0), bottom = band.point(spot, 1), reach = (bottom - top).length / 2 + 1.2
+        context.at(((top + bottom) / 2).point, angle: band.upper.angle) { context in
+            let half = 2.7
+            context.fill(Path(roundedRect: CGRect(x: -half, y: -reach, width: half * 2, height: reach * 2), cornerRadius: half),
+                         Material.gold.gradient, from: pt(-half, -reach), to: pt(half * 1.2, reach * 0.8))
+            context.line(Path([pt(-0.8, 2.6 - reach), pt(-0.8, reach - 4)], closed: false), .white.opacity(0.7), 1.1)
+        }
+    }
+
+    /// Things that hang shrink a touch with a squashed body, which has less belly to hang against.
+    var hangingSize: Double { mix(0.45 + 0.55 * min(squash.y, 1), 0.86, melt) }
 }
 
 /// A strip lying around the body between two rings.
