@@ -49,7 +49,8 @@ public struct SlimeArenaView: View {
     }
 
     public var body: some View {
-        TimelineView(.animation(paused: !isVisible || scenePhase != .active)) { timeline in
+        // Without an interval, frame dates come unevenly spaced and the motion stutters.
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isVisible || scenePhase != .active)) { timeline in
             let frame = simulation.tick(to: timeline.date, left: left, right: right, attack: attack, isCalm: reduceMotion)
             Canvas { context, size in frame.scene.draw(in: context, size: size) }
                 // Callbacks may change the caller's state, which isn't allowed while rendering.
