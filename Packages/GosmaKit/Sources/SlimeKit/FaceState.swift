@@ -20,7 +20,6 @@ struct Expression: Sendable {
     var wave = 0.0
     var tongue = 0.0
     var tooth = 1.0
-    var blush = 0.75
     var sweat = 0.0
 
     static func of(_ mood: SlimeMood) -> Expression {
@@ -28,19 +27,19 @@ struct Expression: Sendable {
         case .idle:
             Expression(tooth: 0)
         case .happy:
-            Expression(eyes: .joy, smile: 1, mouthOpen: 0.62, mouthWidth: 9.5, tongue: 1, tooth: 1, blush: 1)
+            Expression(eyes: .joy, smile: 1, mouthOpen: 0.62, mouthWidth: 9.5, tongue: 1, tooth: 1)
         case .attacking:
             Expression(eyeScale: 1.04, lid: 0.3, lidSlant: 0.5, brow: 1, browSlant: 0.42, smile: 0.62,
-                       mouthOpen: 0.34, mouthWidth: 10, tooth: 1, blush: 0.6)
+                       mouthOpen: 0.34, mouthWidth: 10, tooth: 1)
         case .hurt:
-            Expression(eyes: .squeezed, smile: -0.7, mouthOpen: 0.45, mouthWidth: 8, wave: 0.5, tooth: 0, blush: 1)
+            Expression(eyes: .squeezed, smile: -0.7, mouthOpen: 0.45, mouthWidth: 8, wave: 0.5, tooth: 0)
         case .worried:
             Expression(eyeScale: 1.06, brow: 1, browLift: 3, browSlant: -0.4, smile: -0.35, mouthWidth: 8.5,
-                       wave: 1, tooth: 0, blush: 0.5, sweat: 1)
+                       wave: 1, tooth: 0, sweat: 1)
         case .knockedOut:
-            Expression(eyes: .dizzy, smile: -0.1, mouthOpen: 0.3, mouthWidth: 8, wave: 0.3, tongue: 1, tooth: 0, blush: 0.8)
+            Expression(eyes: .dizzy, smile: -0.1, mouthOpen: 0.3, mouthWidth: 8, wave: 0.3, tongue: 1, tooth: 0)
         case .victorious:
-            Expression(eyes: .joy, smile: 1, mouthOpen: 1, mouthWidth: 11, tongue: 1, tooth: 1, blush: 1)
+            Expression(eyes: .joy, smile: 1, mouthOpen: 1, mouthWidth: 11, tongue: 1, tooth: 1)
         }
     }
 
@@ -57,7 +56,6 @@ struct Expression: Sendable {
         wave += (target.wave - wave) * amount
         tongue += (target.tongue - tongue) * amount
         tooth += (target.tooth - tooth) * amount
-        blush += (target.blush - blush) * amount
         sweat += (target.sweat - sweat) * amount
     }
 }

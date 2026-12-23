@@ -7,18 +7,18 @@ struct BodyShape: Sendable {
 
     let points: [Vec]
 
-    /// Plump gumdrop melting into a soft, even skirt. As plain as a drop: the shading does the rest.
+    /// Plump gumdrop melting into a soft skirt.
     static let gumdrop = BodyShape(through: [
         Vec(0, -100), Vec(23, -96.5), Vec(43, -84.5), Vec(55, -67), Vec(61, -50), Vec(65, -35), Vec(70, -22), Vec(76.5, -11), Vec(80.5, -2),
-        Vec(76, 5), Vec(62, 7.8), Vec(40, 8), Vec(14, 8), Vec(-14, 8), Vec(-40, 8), Vec(-62, 7.8), Vec(-77, 5),
+        Vec(76, 3.5), Vec(62, 4.2), Vec(40, 4.2), Vec(14, 4.2), Vec(-14, 4.2), Vec(-40, 4.2), Vec(-62, 4.2), Vec(-77, 3.5),
         Vec(-81.5, -2), Vec(-77.5, -11), Vec(-71, -22), Vec(-65.5, -35), Vec(-61.5, -50), Vec(-55.5, -67), Vec(-43, -84.5), Vec(-23, -96.5),
     ])
 
     /// What is left of a knocked-out slime.
     static let puddle = BodyShape(through: [
-        Vec(-2, -46), Vec(22, -44), Vec(43, -34), Vec(56, -22), Vec(72, -17), Vec(90, -12), Vec(94, -1), Vec(78, 6),
-        Vec(56, 5), Vec(32, 9), Vec(4, 10), Vec(-22, 7), Vec(-48, 10),
-        Vec(-76, 8), Vec(-94, 1), Vec(-92, -11), Vec(-74, -16), Vec(-57, -22), Vec(-44, -35), Vec(-24, -44),
+        Vec(-2, -46), Vec(22, -44), Vec(43, -34), Vec(56, -22), Vec(72, -17), Vec(90, -12), Vec(94, -1), Vec(78, 4),
+        Vec(56, 4), Vec(32, 4), Vec(4, 4), Vec(-22, 4), Vec(-48, 4),
+        Vec(-76, 4), Vec(-94, 1), Vec(-92, -11), Vec(-74, -16), Vec(-57, -22), Vec(-44, -35), Vec(-24, -44),
     ])
 
     /// Off the ground nothing spreads the skirt, so it pulls into a drop.
@@ -47,11 +47,31 @@ struct BodyShape: Sendable {
         for i in 1..<dense.count { lengths.append(lengths[i - 1] + (dense[i] - dense[i - 1]).length) }
 
         var cursor = 1
-        points = (0..<Self.pointCount).map { index in
+        let even = (0..<Self.pointCount).map { index in
             let distance = lengths.last! * Double(index) / Double(Self.pointCount)
             while lengths[cursor] < distance { cursor += 1 }
             let span = lengths[cursor] - lengths[cursor - 1]
             return mix(dense[cursor - 1], dense[cursor], span > 0 ? (distance - lengths[cursor - 1]) / span : 0)
+        }
+        points = even.indices.map { index in
+            let along = even[(index + 1) % Self.pointCount] - even[(index + Self.pointCount - 1) % Self.pointCount]
+            let lumpy = even[index] - along.perpendicular / along.length * Self.lump(at: index)
+            return Vec(lumpy.x, min(lumpy.y, 8))
+        }
+    }
+
+    /// Soft bulges around the edge, no two alike: which point they sit at, how far they reach out and
+    /// how broad they are. Tied to points rather than to a shape, so they stay put while the slime
+    /// squashes, jumps and melts.
+    private static let bulges: [(at: Double, reach: Double, breadth: Double)] = [
+        (3.0, 3.4, 1.2), (7.2, 6.4, 1.25), (11.3, 5.0, 1.0), (14.8, 5.6, 1.1), (18.2, 6.4, 1.05), (21.6, 4.6, 0.95),
+        (24.4, 5.8, 0.95), (27.3, 5.4, 1.05), (31.2, 5.6, 1.2), (35.4, 6.0, 1.45),
+    ]
+
+    private static func lump(at index: Int) -> Double {
+        bulges.reduce(-2.4) { sum, bulge in
+            let apart = abs(Double(index) - bulge.at), distance = min(apart, Double(pointCount) - apart) / bulge.breadth
+            return sum + bulge.reach * exp(-distance * distance / 2)
         }
     }
 }

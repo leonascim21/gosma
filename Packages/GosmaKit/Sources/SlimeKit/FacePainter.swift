@@ -62,7 +62,6 @@ struct FacePainter {
         let head = HeadFit(outline: slime.frame.outline.map { ($0 - origin).rotated(by: -angle) / rigid }, tones: tones)
         let eyewear = EyewearArt(slime.look.eyewear, facing: slime.facing, head: head)
         context.at(origin.point, angle: angle, scale: scale) { context in
-            drawCheeks(in: context)
             context.at(.zero, scale: relief) { eyewear.drawContact(in: $0) }
             let hidden = hiddenEyes
             for side in [-1.0, 1.0] where !hidden.contains(side) { drawEye(side, in: context) }
@@ -106,7 +105,7 @@ struct FacePainter {
     }
 
     private func drawOpenEye(_ side: Double, openness: Double, in context: GraphicsContext) {
-        let rx = 8.6, ry = 11.4
+        let rx = 7.4, ry = 9.8
         guard openness > 0.18 else {
             var lid = Path()
             lid.move(to: pt(-rx, 1.5))
@@ -120,13 +119,8 @@ struct FacePainter {
                 let middle = -ry + expression.lid * ry * 0.9, slant = expression.lidSlant * side * -rx
                 context.clip(to: Path([pt(-14, middle - slant * 1.8), pt(14, middle + slant * 1.8), pt(14, 20), pt(-14, 20)]))
             }
-            let eye = Path(ellipseAt: .zero, rx, ry)
-            context.fill(eye, from: tones.ink.color, to: tones.ink.mixed(with: tones.deep, 0.55).color, y: -ry * 0.1, ry * 1.15)
-            context.inside(eye) { context in
-                context.glow(tones.glow.opacity(0.55), at: pt(gaze.x, ry * 0.75), rx * 0.8, ry * 0.45)
-            }
-            let shine = Vec(-2.6 + gaze.x * 1.3, -4.4 + gaze.y * 1.3)
-            context.fill(Path(ellipseAt: shine.point, 3.5, 4.2), with: .color(.white))
+            context.fill(Path(ellipseAt: .zero, rx, ry), with: .color(tones.ink.color))
+            context.fill(Path(ellipseAt: pt(-2.2 + gaze.x, -3.9 + gaze.y), 2.3, 2.7), with: .color(.white))
         }
     }
 
@@ -168,14 +162,7 @@ struct FacePainter {
         }
     }
 
-    // MARK: Cheeks and sweat
-
-    private func drawCheeks(in context: GraphicsContext) {
-        for side in [-1.0, 1.0] {
-            let center = pt(side * 36 - slime.facing * 1.5, 13)
-            context.glow(tones.cheek.opacity(0.9 * expression.blush), at: center, 10, 6.2, core: 0.25)
-        }
-    }
+    // MARK: Sweat
 
     private func drawSweat(in context: GraphicsContext) {
         guard expression.sweat > 0.05 else { return }
