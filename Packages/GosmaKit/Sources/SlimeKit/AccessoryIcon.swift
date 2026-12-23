@@ -54,14 +54,14 @@ public struct AccessoryIcon: View {
     private var room: CGRect? {
         switch item {
         case .hat(.none), .eyewear(.none), .neckwear(.none): nil
-        case .hat(.sprout): CGRect(x: -34, y: -139, width: 68, height: 50)
         case .hat(.crown): CGRect(x: -56, y: -136, width: 112, height: 64)
         case .hat(.partyHat): CGRect(x: -42, y: -167, width: 92, height: 92)
         case .hat(.beanie): CGRect(x: -52, y: -142, width: 104, height: 76)
         case .hat(.wizard): CGRect(x: -66, y: -154, width: 132, height: 88)
-        case .hat(.bow): CGRect(x: -22, y: -132, width: 78, height: 62)
-        case .hat(.halo): CGRect(x: -40, y: -152, width: 80, height: 54)
-        case .hat(.headphones): CGRect(x: -80, y: -118, width: 160, height: 86)
+        case .hat(.sprout): CGRect(x: -28, y: -148, width: 64, height: 56)
+        case .hat(.bow): CGRect(x: -9, y: -124, width: 68, height: 60)
+        case .hat(.halo): CGRect(x: -46, y: -152, width: 92, height: 54)
+        case .hat(.headphones): CGRect(x: -85, y: -117, width: 170, height: 90)
         case .eyewear(.monocle): CGRect(x: 0, y: -22, width: 50, height: 58)
         case .eyewear: CGRect(x: -52, y: -24, width: 104, height: 48)
         case .neckwear(.bowtie): CGRect(x: -30, y: -36, width: 60, height: 38)

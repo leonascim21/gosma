@@ -13,7 +13,7 @@ struct HatArt {
     let tones: SlimeTones?
     let time: Double
     let angle: Double
-    private let offset: Vec
+    let offset: Vec
 
     init(_ hat: SlimeHat, frame: BodyFrame, physics: HatPhysics, tones: SlimeTones?, time: Double) {
         self.hat = hat
@@ -52,7 +52,7 @@ struct HatArt {
         case .wizard: wizardFront[wizardFront.count / 2].y + 6
         case .crown: crownBand.lower.point(.pi / 2).y
         case .partyHat: partyEdge.point(.pi / 2).y
-        case .bow: frame.headTop.y + 17
+        case .bow: bowBrim
         default: frame.headTop.y + 4
         }
     }
@@ -60,20 +60,26 @@ struct HatArt {
     func drawBehind(in context: GraphicsContext) {
         switch hat {
         case .crown: worn(context, drawCrownBack)
-        case .headphones: onHead(context, drawBand)
+        case .headphones: drawBand(in: context)
+        case .sprout: drawSwelling(in: context)
         default: break
         }
     }
 
     /// The shade a hat casts on the goo below it. `context` is clipped to the body.
     func drawContact(in context: GraphicsContext) {
-        guard let tones, contact > 0 else { return }
+        guard let tones else { return }
         let shade = tones.deep.opacity(0.75 * contact)
+        // Pinned or clamped on, these never leave the goo.
+        let pressed = tones.deep.opacity(0.75)
         switch hat {
         case .beanie: worn(context) { $0.shade(under: Path(beanieCuff.lower.front, closed: false), shade) }
         case .crown: worn(context) { drawCrownContact(shade, in: $0) }
         case .partyHat: worn(context) { $0.shade(under: Path(partyEdge.front, closed: false), shade) }
         case .wizard: worn(context) { $0.shade(under: Path(wizardFront, closed: false), shade, drop: Vec(2, 6), width: 20) }
+        case .bow: shadeBow(pressed, in: context)
+        case .halo: drawHaloLight(tones, in: context)
+        case .headphones: shadeHeadphones(pressed, in: context)
         default: break
         }
     }
@@ -81,14 +87,14 @@ struct HatArt {
     func drawFront(in context: GraphicsContext) {
         switch hat {
         case .none: break
-        case .sprout: onHead(context, drawSprout)
         case .crown: worn(context, drawCrown)
         case .partyHat: worn(context, drawPartyHat)
         case .beanie: worn(context, drawBeanie)
         case .wizard: worn(context, drawWizard)
-        case .bow: onHead(context, drawBow)
+        case .sprout: drawSprout(in: context)
+        case .bow: drawBow(in: context)
         case .halo: onHead(context, drawHalo)
-        case .headphones: onHead(context, drawCups)
+        case .headphones: drawCups(in: context)
         }
     }
 }
