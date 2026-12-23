@@ -23,7 +23,9 @@ struct ArenaScene {
     private var seen: Set<String> = []
     private var bursts: [GooBurst] = []
     private var leap = 0.0
-    private var remainder = 0.0
+    private var remainder = SoftBody.midStep
+    /// The slime under the player's finger.
+    private(set) var held: ArenaSide?
     /// How a knockout left each slime, and the mood it had before: both hold until told otherwise.
     private var outcome: [ArenaSide: (before: SlimeMood, after: SlimeMood)] = [:]
     var isCalm = false
@@ -39,12 +41,23 @@ struct ArenaScene {
         self.right = character(right, 1)
     }
 
+    /// Whether anything moves enough to be worth the full frame rate.
+    var isLively: Bool {
+        performance != nil || !queue.isEmpty || !bursts.isEmpty || left.isLively || right.isLively
+    }
+
     // MARK: Input
 
     mutating func update(left: ArenaFighter, right: ArenaFighter, attack: ArenaAttack?) {
         apply(left, to: \.left, .left)
         apply(right, to: \.right, .right)
-        if let attack, seen.insert(attack.id).inserted { queue.append(attack) }
+        if let attack, seen.insert(attack.id).inserted {
+            queue.append(attack)
+            // From here until the last attack is over, the slimes belong to the fight.
+            held = nil
+            self.left.forgetTouch()
+            self.right.forgetTouch()
+        }
     }
 
     private mutating func apply(_ fighter: ArenaFighter, to slime: WritableKeyPath<ArenaScene, SlimeCharacter>, _ side: ArenaSide) {
@@ -69,6 +82,44 @@ struct ArenaScene {
         return events
     }
 
+    // MARK: Touch
+
+    /// Takes hold of the slime at `point`, unless there is none or a fight is on.
+    mutating func grab(at point: CGPoint, in size: CGSize) {
+        guard performance == nil, queue.isEmpty else { return }
+        let camera = camera(for: size)
+        guard camera.a > 0 else { return }
+        let target = point.applying(camera.inverted()), spot = Vec(target.x, target.y)
+        let side: ArenaSide = abs(spot.x - left.root.x) < abs(spot.x - right.root.x) ? .left : .right
+        guard box(around: self[side]).insetBy(dx: -20, dy: -20).contains(target) else { return }
+        held = side
+        self[side].grab(at: spot)
+    }
+
+    mutating func pull(by translation: CGSize, in size: CGSize) {
+        let scale = Double(camera(for: size).a)
+        guard let held, scale > 0 else { return }
+        self[held].pull(by: Vec(translation.width, translation.height) / scale)
+    }
+
+    /// Returns whether a slime was there to feel it.
+    mutating func poke() -> Bool {
+        guard let held else { return false }
+        self[held].tickle()
+        return true
+    }
+
+    mutating func release() {
+        guard let held else { return }
+        self[held].release()
+        self.held = nil
+    }
+
+    private subscript(side: ArenaSide) -> SlimeCharacter {
+        get { side == .left ? left : right }
+        set { if side == .left { left = newValue } else { right = newValue } }
+    }
+
     // MARK: Time
 
     mutating func advance(by dt: Double) -> [ArenaEvent] {
@@ -84,7 +135,7 @@ struct ArenaScene {
 
     private mutating func step(_ dt: Double, _ events: inout [ArenaEvent]) {
         if performance == nil, !queue.isEmpty { begin(queue.removeFirst()) }
-        var pace = 1.0, wantsHeadroom = [left, right].contains { $0.shownMood == .victorious }
+        var pace = 1.0, wantsHeadroom = !isCalm && [left, right].contains { $0.shownMood == .victorious }
         if performance != nil {
             perform(dt, &events)
             if let performance {
@@ -104,7 +155,7 @@ struct ArenaScene {
         let (attacker, victim) = attack.attacker == .left ? (left, right) : (right, left)
         performance = Performance(attack: attack, script: AttackScript(
             attackerHome: attacker.direction.root.x, victimHome: victim.direction.root.x,
-            victimHeight: -victim.frame.headTop.y * victim.size, isKnockout: attack.isKnockout, isCalm: isCalm
+            victimHeight: victim.height, isKnockout: attack.isKnockout, isCalm: isCalm
         ))
     }
 
@@ -168,21 +219,22 @@ struct ArenaScene {
 
     // MARK: Drawing
 
-    private func camera(for size: CGSize) -> CGAffineTransform {
+    func camera(for size: CGSize) -> CGAffineTransform {
         let shake = performance.map { $0.script.shake(at: $0.time) } ?? 0
         return ArenaLayout(size: size, left: left.look.hat, right: right.look.hat).transform(leap: leap, shake: shake)
     }
 
     /// The box around both slimes and their hats, in view coordinates.
     func extent(in size: CGSize) -> CGRect {
-        [left, right].map { slime in
-            let bounds = slime.frame.bounds
-            let top = min(bounds.min.y, slime.frame.headTop.y + slime.hat.offset.y - ArenaLayout.height(of: slime.look.hat))
-            return CGRect(x: slime.root.x + bounds.min.x * slime.size, y: slime.root.y + top * slime.size,
-                          width: (bounds.max.x - bounds.min.x) * slime.size, height: (bounds.max.y - top) * slime.size)
-        }
-        .reduce(CGRect.null) { $0.union($1) }
-        .applying(camera(for: size))
+        box(around: left).union(box(around: right)).applying(camera(for: size))
+    }
+
+    /// The box around a slime and its hat, in slime space.
+    private func box(around slime: SlimeCharacter) -> CGRect {
+        let bounds = slime.frame.bounds
+        let top = min(bounds.min.y, slime.frame.headTop.y + slime.hat.offset.y - ArenaLayout.height(of: slime.look.hat))
+        return CGRect(x: slime.root.x + bounds.min.x * slime.size, y: slime.root.y + top * slime.size,
+                      width: (bounds.max.x - bounds.min.x) * slime.size, height: (bounds.max.y - top) * slime.size)
     }
 
     func draw(in context: GraphicsContext, size: CGSize) {

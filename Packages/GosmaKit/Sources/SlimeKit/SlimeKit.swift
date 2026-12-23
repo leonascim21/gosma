@@ -18,7 +18,6 @@ public struct SlimeView: View {
 
     @State private var simulation = SlimeSimulation()
     @State private var isVisible = true
-    @GestureState private var isTouching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -43,13 +42,7 @@ public struct SlimeView: View {
             .padding(-spill)
             .allowsHitTesting(false)
         }
-        .contentShape(.rect)
-        .onGeometryChange(for: CGSize.self, of: \.size) { simulation.size = $0 }
-        .simultaneousGesture(touch, isEnabled: isInteractive)
-        .onChange(of: isTouching) { _, isTouching in
-            // Also covers a scroll view taking the touch away, which never reaches `onEnded`.
-            if !isTouching { simulation.endTouch() }
-        }
+        .modifier(SlimeTouch(simulation, isEnabled: isInteractive))
         .onAppear { isVisible = true }
         .onDisappear { isVisible = false }
         .onScrollVisibilityChange(threshold: 0.01) { isVisible = $0 }
@@ -59,11 +52,4 @@ public struct SlimeView: View {
     }
 
     private var isPaused: Bool { !isVisible || scenePhase != .active }
-
-    private var touch: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($isTouching) { _, isTouching, _ in isTouching = true }
-            .onChanged { simulation.drag(from: $0.startLocation, by: $0.translation, at: $0.time) }
-            .onEnded { simulation.finishTouch(translation: $0.translation, at: $0.time) }
-    }
 }

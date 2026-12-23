@@ -15,7 +15,13 @@ struct SlimeCharacter: Sendable {
 
     var look: SlimeLook
     var mood: SlimeMood {
-        didSet { if mood != oldValue { moodStart = time } }
+        didSet {
+            guard mood != oldValue else { return }
+            moodStart = time
+            // Real news outranks a poke's grin, which would also join a winner's hop halfway through.
+            happyUntil = time
+            stir()
+        }
     }
     var vitality: Double
     /// -1 looks to the left, 1 to the right, 0 at the viewer.
@@ -30,8 +36,13 @@ struct SlimeCharacter: Sendable {
     private(set) var time: Double
     private(set) var frame: BodyFrame
     private var rootVelocity = Vec.zero
-    private var remainder = 0.0
+    private var remainder = SoftBody.midStep
+    /// The shape the goo is chasing.
+    private var pose: BodyPose
+    /// Where a finger came down on it, in slime space, and how far that has moved since.
+    private var finger: (start: Vec, travel: Vec)?
     private var happyUntil = -1.0
+    private var settledAt = -1.0
     private var moodStart = 0.0
     private var health: Double
     let seed: Double
@@ -45,7 +56,8 @@ struct SlimeCharacter: Sendable {
         health = vitality.clamped(to: 0...1)
         time = seed * 1.7
         face = FaceState(mood: mood)
-        body = SoftBody(pose: BodyPose(melt: mood == .knockedOut ? 1 : 0))
+        pose = BodyPose(melt: mood == .knockedOut ? 1 : 0)
+        body = SoftBody(pose: pose)
         frame = BodyFrame(jelly: body.points)
         hat = HatPhysics(frame: frame)
     }
@@ -57,6 +69,21 @@ struct SlimeCharacter: Sendable {
 
     /// Overall size, shrinking a little as health drains.
     var size: Double { mix(0.84, 1, health) }
+
+    /// Between the eyes, on the resting body.
+    var faceCenter: Vec { Vec(facing * 9, -55) }
+
+    /// How tall it stands in its pose, hat not included and whatever a finger is doing to it.
+    var height: Double { -BodyFrame(jelly: SoftBody(pose: pose).points).headTop.y * size }
+
+    /// Moves enough for a low frame rate to show, as opposed to breathing and glancing around.
+    var isLively: Bool {
+        if finger != nil || time < settledAt { return true }
+        return switch shownMood {
+        case .idle, .worried, .knockedOut: false
+        case .happy, .attacking, .hurt, .victorious: true
+        }
+    }
 
     /// Takes the directed place without travelling there.
     mutating func settle() { root = direction.root }
@@ -91,10 +118,11 @@ struct SlimeCharacter: Sendable {
         root = target
         rootVelocity = velocity
 
+        self.pose = pose
         body.step(pose: pose, push: push, floor: pose.air > 0.5 ? nil : 8)
         frame = BodyFrame(jelly: body.points)
         hat.step(frame: frame, push: push, dt: dt)
-        face.step(mood: shownMood, facing: facing, lookAt: direction.lookAt, time: time, seed: seed, dt: dt)
+        face.step(mood: shownMood, facing: facing, lookAt: direction.lookAt ?? fingerGaze, time: time, seed: seed, dt: dt)
     }
 
     /// The motion a slime makes when nobody directs it.
@@ -148,28 +176,56 @@ struct SlimeCharacter: Sendable {
 
     // MARK: Touch
 
+    /// The eyes follow whatever holds it.
+    private var fingerGaze: Vec? {
+        guard let finger else { return nil }
+        let spot = (finger.start + finger.travel - root) / size
+        return ((spot - faceCenter) / 60).limited(to: 1)
+    }
+
     mutating func grab(at point: Vec) {
+        finger = (point, .zero)
         let local = (point - root) / size
         body.grab(at: local)
         body.impulse(-(local - Vec(0, -45)).limited(to: 40) * 4, at: local, radius: 26)
     }
 
-    mutating func pull(by translation: Vec) { body.pull(by: translation / size) }
+    mutating func pull(by translation: Vec) {
+        finger?.travel = translation
+        body.pull(by: translation / size)
+    }
 
-    mutating func release() { body.release() }
+    mutating func release() {
+        guard finger != nil else { return }
+        finger = nil
+        body.release()
+        stir()
+    }
 
     /// A friendly poke: squish down, bounce back, grin.
     mutating func tickle() {
-        body.squish(mood == .knockedOut ? 200 : 420)
-        if mood != .knockedOut {
-            hat.pop(up: 240, sideways: 0)
-            happyUntil = time + 1.3
-        }
+        squish(mood == .knockedOut ? 200 : 420)
+        guard mood != .knockedOut else { return }
+        hat.pop(up: 240, sideways: 0)
+        // A winner is already beaming, and a different grin would cut its hop short.
+        if mood != .victorious { happyUntil = time + 1.3 }
+    }
+
+    /// Lets go and drops the grin, for when something more important comes up.
+    mutating func forgetTouch() {
+        release()
+        happyUntil = time
     }
 
     // MARK: Blows
 
-    mutating func squish(_ strength: Double) { body.squish(strength) }
+    mutating func squish(_ strength: Double) {
+        body.squish(strength)
+        stir()
+    }
 
     mutating func knockHat(up: Double, sideways: Double) { hat.pop(up: up, sideways: sideways) }
+
+    /// Notes that the goo was set wobbling, which takes about this long to die down.
+    private mutating func stir() { settledAt = time + 1.5 }
 }
