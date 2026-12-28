@@ -26,7 +26,7 @@
       <span class="meter-number">100</span>
       <span class="meter-note" id="meter-note">Yes, scrolling counts.</span>
     </div>
-    <!-- Placeholder: replace every App Store link on this page with the real one. -->
+    <!-- Placeholder: replace every App Store link on this page with the real one. The QR code at the end is made from them. -->
     <a class="button small" href="https://apps.apple.com/app/id0000000000" data-app-store>Get the app</a>
   </header>
 
@@ -42,6 +42,7 @@
         <h1>Put your phone down <br>or get squished.</h1>
         <p class="lead">Gosma is a screen-time duel for iPhone. Time in the apps you want to use less costs you health, and your friend’s slime jumps on yours.</p>
         <a class="button" href="https://apps.apple.com/app/id0000000000" data-app-store>Download on the App Store</a>
+        <p class="small-print">For iPhone with iOS 26 or later</p>
       </div>
       <canvas class="hero-stage" role="img" aria-label="Your purple slime and your friend’s orange slime, face to face. You can poke and stretch them."></canvas>
       <div class="hero-near" aria-hidden="true">
@@ -134,6 +135,17 @@
         </p>
         <p class="total" aria-live="polite"><span id="total">10 hits and your slime is a puddle, 2h&nbsp;30m in all.</span></p>
         <p class="hint">Tap a number. You both play by the same rules.</p>
+
+        <div class="last">
+          <h3>How long would you last?</h3>
+          <div class="track">
+            <canvas class="track-slime" aria-hidden="true"></canvas>
+            <span class="track-bar"><i></i></span>
+            <input type="range" id="daily" min="0.5" max="8" step="0.5" value="2" aria-label="Your time in those apps on a normal day" aria-valuetext="2h a day">
+          </div>
+          <p class="verdict" aria-live="polite">At <span id="daily-time">2h</span> a day, you’re a puddle on <b id="last-day">day 2</b>.</p>
+          <p class="hint">Unless you take breaks. Long enough ones reset the timer.</p>
+        </div>
       </div>
       <svg class="drips" aria-hidden="true" preserveAspectRatio="none"><path></path></svg>
     </section>
@@ -192,10 +204,16 @@
         </div>
       </div>
       <canvas class="finale-stage" role="img" aria-label="Your friend’s slime jumps on yours, which melts into a puddle."></canvas>
+      <figure class="scan" id="scan" hidden>
+        <canvas class="scan-slime" aria-hidden="true"></canvas>
+        <svg role="img" aria-label="QR code for Gosma on the App Store" shape-rendering="crispEdges"><path></path></svg>
+        <figcaption>Scan with your iPhone</figcaption>
+      </figure>
     </section>
   </main>
 
   <footer>
+    <canvas class="cast" role="img" aria-label="Gosma, in letters as wide as the page, with slimes looking over them. You can poke them."></canvas>
     <p>Gosma is for iPhone with iOS 26 or later.</p>
   </footer>
 </body>
