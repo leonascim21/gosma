@@ -19,5 +19,8 @@ Open `Gosma.xcodeproj` in Xcode 27, choose an iOS 26 simulator, and run. **Pract
 | `Packages/GosmaKit/SlimeKit` | Soft-body slimes, accessories and the attack, drawn with SwiftUI Canvas |
 | `Packages/GosmaKit/slime-sounds` | The sounds, made in code |
 | `Packages/GosmaKit/DuelCloud` | Duels in the CloudKit public database |
+| `site/` | The landing page: plain HTML, CSS and JavaScript, with SlimeKit's slimes redrawn on a web canvas |
 
 Run the tests with `swift test` in `Packages/GosmaKit`. From there too, `swift run slime-sounds ../../App/Resources/Sounds` renders the sounds and the music again.
+
+The landing page has nothing to build. Serve it with `python3 -m http.server -d site` and open http://localhost:8000. The App Store links in `site/index.html` are placeholders.

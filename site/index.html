@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gosma: put your phone down or get squished</title>
+  <meta name="description" content="Gosma is a screen-time duel for iPhone. Time in the apps you want to use less costs your slime health. Last slime standing wins.">
+  <meta property="og:title" content="Gosma: put your phone down or get squished">
+  <meta property="og:description" content="A screen-time duel for iPhone. Last slime standing wins.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="images/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="images/icon-180.png">
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <a class="wordmark" href="#top">Gosma</a>
+    <div class="meter" id="meter" role="img" aria-label="Your slime: 100 of 100 health">
+      <canvas class="meter-slime" width="1" height="1"></canvas>
+      <span class="meter-bar"><i class="meter-trail"></i><i class="meter-fill"></i></span>
+      <span class="meter-number">100</span>
+      <span class="meter-note" id="meter-note">Yes, scrolling counts.</span>
+    </div>
+    <!-- Placeholder: replace every App Store link on this page with the real one. -->
+    <a class="button small" href="https://apps.apple.com/app/id0000000000" data-app-store>Get the app</a>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-far" aria-hidden="true">
+        <canvas data-still="mint,sprout" data-depth="0.34" style="--x: 7%; --y: 64%; --w: 9rem"></canvas>
+        <canvas data-still="bubblegum,bow" data-depth="0.42" style="--x: 20%; --y: 56%; --w: 6rem"></canvas>
+        <canvas data-still="sky,halo" data-depth="0.4" style="--x: 80%; --y: 56%; --w: 6.5rem"></canvas>
+        <canvas data-still="lemon,partyHat" data-depth="0.32" style="--x: 93%; --y: 64.5%; --w: 9.5rem"></canvas>
+      </div>
+      <div class="hero-words" data-depth="0.22">
+        <h1>Put your phone down <br>or get squished.</h1>
+        <p class="lead">Gosma is a screen-time duel for iPhone. Time in the apps you want to use less costs you health, and your friend’s slime jumps on yours.</p>
+        <a class="button" href="https://apps.apple.com/app/id0000000000" data-app-store>Download on the App Store</a>
+      </div>
+      <canvas class="hero-stage" role="img" aria-label="Your purple slime and your friend’s orange slime, face to face. You can poke and stretch them."></canvas>
+      <div class="hero-near" aria-hidden="true">
+        <canvas data-still="cherry" data-depth="-0.3" style="--x: 1%; --w: 30rem"></canvas>
+        <canvas data-still="lime,none,monocle" data-depth="-0.38" style="--x: 100%; --w: 34rem"></canvas>
+      </div>
+    </section>
+
+    <section class="how" id="how" aria-label="How a duel works">
+      <div class="how-pin">
+        <ol class="steps">
+          <li class="step">
+            <h2>Pick a friend and your worst apps</h2>
+            <p>Choose what you want to use less, agree on what a hit costs, and send the invite. They pick their own apps.</p>
+          </li>
+          <li class="step">
+            <h2>Your apps stay shut</h2>
+            <p>Open one and Gosma asks if you still want in. You can say yes. You just have to say it, and wait a breath first.</p>
+          </li>
+          <li class="step">
+            <h2>Going in starts a clock</h2>
+            <p>It runs on your Lock Screen until the next hit. Leaving doesn’t reset it. A long enough break does.</p>
+          </li>
+          <li class="step">
+            <h2>Then you get jumped on</h2>
+            <p>Every hit is acted out, goo and all, when you come back to Gosma. First slime to reach zero is a puddle.</p>
+          </li>
+        </ol>
+
+        <div class="phone-space">
+          <canvas class="phone-buddy back" data-still="bubblegum,headphones" aria-hidden="true"></canvas>
+          <div class="phone" aria-hidden="true">
+            <div class="island"></div>
+
+            <div class="screen setup">
+              <p class="nav-title">New duel</p>
+              <p class="sentence">Every <b>15 min</b> in your apps costs <b>10</b> health. Stay out <b>30 min</b> to reset the timer.</p>
+              <p class="note">10 hits and your slime is a puddle, 2h 30m in all.</p>
+              <div class="choice"><span>Minutes per hit</span><div><i>5</i><i>10</i><i class="on">15</i><i>30</i><i>60</i></div></div>
+              <div class="choice"><span>Damage per hit</span><div><i class="on">10</i><i>20</i><i>25</i><i>50</i></div></div>
+              <div class="choice"><span>Minutes away to reset the timer</span><div><i>15</i><i class="on">30</i><i>60</i></div></div>
+              <span class="app-button">Create invite</span>
+            </div>
+
+            <div class="screen block">
+              <canvas class="block-slime"></canvas>
+              <p class="screen-title">Still want in?</p>
+              <p class="note">15 min in here costs 10 health.</p>
+              <span class="app-button">Never mind</span>
+              <span class="app-button quiet">Open anyway</span>
+            </div>
+
+            <div class="screen lock">
+              <p class="lock-date">Monday, June 1</p>
+              <p class="lock-time">9:41</p>
+              <div class="activity">
+                <canvas class="activity-slime"></canvas>
+                <div>
+                  <p class="activity-top"><b class="clock">14:59</b><span class="app-button tiny">I’m out</span></p>
+                  <span class="activity-bar"><i></i></span>
+                  <p class="note">Then −10 health if you’re still in</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="screen duel">
+              <p class="nav-title">Duel</p>
+              <div class="fighters">
+                <div><span>You</span><b class="left-health">60</b><i class="health"><i></i></i></div>
+                <div><span>Mia</span><b class="right-health">50</b><i class="health"><i></i></i></div>
+              </div>
+              <canvas class="duel-stage"></canvas>
+              <p class="note duel-note">Every 15 min in your apps costs 10 health.</p>
+              <ul class="duel-log"></ul>
+            </div>
+          </div>
+          <canvas class="phone-buddy front" data-still="mint,none,roundGlasses,bowtie" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="goo" id="rules">
+      <canvas class="giant" aria-hidden="true"></canvas>
+      <div class="belly">
+        <h2 class="visually-hidden">Set your own terms</h2>
+        <p class="terms">
+          Every <button type="button" data-rule="minutes">15 min</button> in your apps costs
+          <button type="button" data-rule="damage">10</button> health. Stay out
+          <button type="button" data-rule="cooldown">30 min</button> to reset the timer.
+        </p>
+        <p class="total" aria-live="polite"><span id="total">10 hits and your slime is a puddle, 2h&nbsp;30m in all.</span></p>
+        <p class="hint">Tap a number. You both play by the same rules.</p>
+      </div>
+      <svg class="drips" aria-hidden="true" preserveAspectRatio="none"><path></path></svg>
+    </section>
+
+    <section class="dress" id="slime">
+      <div class="parade" aria-hidden="true"><div data-slide="-0.28"></div></div>
+      <div class="dress-room">
+        <div class="mirror">
+          <canvas class="mirror-stage" role="img" aria-label="Your slime"></canvas>
+        </div>
+        <div class="wardrobe">
+          <h2>Lose in style</h2>
+          <p>There are 2,160 ways to dress a slime. Whatever you pick here is the one getting hit up there.</p>
+          <fieldset class="colors"><legend class="visually-hidden">Color</legend></fieldset>
+          <fieldset class="slots" data-slot="hat"><legend>Hat</legend></fieldset>
+          <fieldset class="slots" data-slot="eyewear"><legend>Eyewear</legend></fieldset>
+          <fieldset class="slots" data-slot="neckwear"><legend>Neckwear</legend></fieldset>
+          <button type="button" class="button secondary" id="shuffle">Surprise me</button>
+        </div>
+      </div>
+      <div class="parade" aria-hidden="true"><div data-slide="0.28"></div></div>
+    </section>
+
+    <section class="private" id="privacy">
+      <canvas class="private-slime" aria-hidden="true"></canvas>
+      <div class="private-words">
+        <h2>They see the hit. Never the app.</h2>
+        <dl>
+          <div>
+            <dt>Your rival sees</dt>
+            <dd>Your name, your slime, and when you take a hit.</dd>
+          </div>
+          <div>
+            <dt>Nobody sees</dt>
+            <dd>Which apps you picked. iOS keeps that list on your iPhone, and doesn’t even tell Gosma.</dd>
+          </div>
+          <div>
+            <dt>Good to know</dt>
+            <dd>Duels are kept in iCloud, and anyone with the invite code can read one. Send it to your rival and nobody else.</dd>
+          </div>
+          <div>
+            <dt>No rival yet?</dt>
+            <dd>Practice is a full duel against a bot. No account, no second phone.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="finale" id="get">
+      <div class="finale-words">
+        <h2>You scrolled all the way down.</h2>
+        <p class="lead">So your slime is a puddle. In a real duel that takes 2h&nbsp;30m in your apps, and a friend gets to watch.</p>
+        <div class="finale-actions">
+          <a class="button" href="https://apps.apple.com/app/id0000000000" data-app-store>Download on the App Store</a>
+          <button type="button" class="button secondary" id="again">Get my health back</button>
+        </div>
+      </div>
+      <canvas class="finale-stage" role="img" aria-label="Your friend’s slime jumps on yours, which melts into a puddle."></canvas>
+    </section>
+  </main>
+
+  <footer>
+    <p>Gosma is for iPhone with iOS 26 or later.</p>
+  </footer>
+</body>
+</html>
