@@ -1,4 +1,7 @@
+import { Cast } from "./cast.js";
+import { qrCode } from "./qr.js";
 import { Arena } from "./slime/arena.js";
+import { Slime } from "./slime/character.js";
 import { css, blend } from "./slime/draw.js";
 import { COLORS, EYEWEAR, HATS, NECKWEAR, TONES, look } from "./slime/look.js";
 import { Spring, clamp, hash01, mix, smoothstep } from "./slime/math.js";
@@ -92,7 +95,11 @@ const meter = {
     const isFirst = this.taken === 0, isLast = due === 10;
     this.taken = due;
     if (isFirst) this.explain();
-    if (isLast) return finale.knockOut();
+    if (isLast) {
+      finale.knockOut();
+      // Whoever rushed past the last blow pays for it all the same.
+      return void setTimeout(() => this.land(), 2000);
+    }
     // While the big slimes are in view, the blow is theirs to deal.
     if (scrollY < innerHeight * 0.6 && !heroArena.isFighting) heroArena.attack("right");
     else this.land();
@@ -291,13 +298,57 @@ for (const button of $$("[data-rule]")) {
     void button.offsetWidth;
     button.classList.add("bump");
     label();
-    const hits = Math.ceil(100 / rules.damage), total = hits * rules.minutes;
-    $("#total").textContent = `${hits} hits and your slime is a puddle, ${asTime(total)} in all.`;
-    // Harsh terms are its problem too.
     giant.slime.squish(isCalm ? 80 : 260);
-    giant.slime.mood = total <= 60 ? "worried" : "idle";
+    foretell();
   });
 }
+
+/** How long the visitor would last, with the rival closing in the more time they spend. */
+const daily = {
+  input: $("#daily"),
+  bar: $(".track-bar i"),
+  slime: new Slime(RIVAL, { seed: 9 }),
+  at: new Spring(),
+
+  get share() { return (this.input.value - this.input.min) / (this.input.max - this.input.min); },
+
+  /** From one end of the bar to the other, in slime space. The browser keeps the thumb inside it, too. */
+  place() {
+    const { width, camera } = this.stage, thumb = parseFloat(getComputedStyle(this.input.parentElement).getPropertyValue("--thumb")) * 16;
+    const x = mix(thumb / 2, width - thumb / 2, this.at.value);
+    this.slime.direction.root = [x / camera.scale, 0];
+    this.bar.style.transform = `scaleX(${x / width})`;
+  },
+
+  advance(dt) {
+    if (isCalm) this.at.value = this.share; else this.at.step(this.share, 16, 0.8, Math.min(dt, 1 / 30));
+    this.slime.facing = clamp(this.at.velocity * 1.4, -1, 1);
+    this.place();
+    this.slime.advance(dt);
+  },
+};
+daily.slime.isCalm = isCalm;
+daily.at.value = daily.share;
+daily.stage = new Stage($(".track-slime"), {
+  camera: (width, height) => ({ x: 0, y: height - 16, scale: height / 178 }),
+  advance: (dt) => daily.advance(dt),
+  draw: (ctx) => daily.slime.draw(ctx, { shadow: false }),
+});
+// It must not be lost against a section of its own color.
+wearers.push(() => { daily.slime.look = mine.color === RIVAL.color ? MIA : RIVAL; });
+
+function foretell() {
+  const hits = Math.ceil(100 / rules.damage), total = hits * rules.minutes, minutes = daily.input.value * 60, day = Math.ceil(total / minutes);
+  $("#total").textContent = `${hits} hits and your slime is a puddle, ${asTime(total)} in all.`;
+  $("#daily-time").textContent = asTime(minutes);
+  $("#last-day").textContent = `day\u00a0${day}`;
+  daily.input.setAttribute("aria-valuetext", `${asTime(minutes)} a day`);
+  // Harsh terms are its problem too, and good news for the rival.
+  giant.slime.mood = total <= 60 || day === 1 ? "worried" : "idle";
+  daily.slime.mood = day === 1 ? "victorious" : day >= 7 ? "worried" : "idle";
+}
+daily.input.addEventListener("input", foretell);
+foretell();
 
 /** The goo hangs from the end of the section, further the more of it has gone by. */
 const drips = {
@@ -461,6 +512,21 @@ $("#again").addEventListener("click", () => {
   scrollTo({ top: 0, behavior: isCalm ? "auto" : "smooth" });
 });
 
+/** For whoever reads this on a computer. Made from the link, so there is only one place to change it. */
+const code = qrCode($("[data-app-store]").href);
+if (code) {
+  const scan = $("#scan");
+  $("svg", scan).setAttribute("viewBox", `0 0 ${code.length} ${code.length}`);
+  $("path", scan).setAttribute("d", code.flatMap((row, y) => row.map((isDark, x) => (isDark ? `M${x},${y}h1v1h-1z` : ""))).join(""));
+  scan.hidden = false;
+  portrait($(".scan-slime"), look("bubblegum", "headphones"), { seed: 5, facing: -0.6 }).stage.touchable();
+}
+
+const cast = new Cast($(".cast"), "Gosma", [
+  [mine], [RIVAL], [look("sky", "crown", "roundGlasses")], [look("bubblegum", "bow"), look("lime", "sprout")], [look("lemon", "partyHat")],
+]);
+wearers.push(() => { cast.members[0].slime.look = mine; });
+
 // MARK: Parallax
 
 const floating = $$("[data-depth]").map((element) => ({ element, depth: Number(element.dataset.depth) }));
@@ -487,6 +553,7 @@ dress();
 paintStills();
 paintSlots();
 onLayout((change) => {
+  cast.fit();
   finale.measure();
   meter.measure();
   how.measure();

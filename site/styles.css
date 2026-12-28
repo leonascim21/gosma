@@ -169,7 +169,8 @@ canvas { display: block; }
   padding: calc(var(--bar) + clamp(1.5rem, 6svh, 4.5rem)) var(--gutter) 0;
   text-align: center;
 }
-.hero .lead { max-width: 36rem; margin: 1.4rem 0 1.6rem; }
+.hero .lead { max-width: 45rem; margin: 1.3rem 0 1.5rem; }
+.small-print { margin-top: 0.6rem; color: var(--ink-soft); font-size: 1rem; }
 .hero-stage { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hero-far canvas, .hero-near canvas { position: absolute; left: var(--x); width: var(--w); aspect-ratio: 208 / 190; margin-left: calc(var(--w) / -2); }
 .hero-far canvas { top: var(--y); opacity: 0.45; }
@@ -299,6 +300,20 @@ canvas { display: block; }
 @keyframes bump { from { transform: scale(0.86, 1.12); } 45% { transform: scale(1.07, 0.95); } }
 .total { margin-top: 2.2rem; font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 700; }
 .hint { margin-top: 0.4rem; font-size: 1.2rem; font-weight: 700; }
+.last { max-width: 44rem; margin: clamp(4rem, 9vw, 8rem) auto 0; }
+.last h3 { font-size: clamp(1.9rem, 4vw, 3.5rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
+/* The rival rides the bar toward you. The real slider lies over both, its thumb as large as the slime. */
+.track { --thumb: 7rem; position: relative; height: 8rem; margin-top: 1rem; }
+.track-slime { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.track-bar { position: absolute; inset: auto 0 0; height: 1.1rem; border-radius: 99px; background: #fff; overflow: hidden; }
+.track-bar i { position: absolute; inset: 0; background: var(--you-ink); transform-origin: left; }
+.track input { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; -webkit-appearance: none; background: none; border-radius: 1.5rem; cursor: grab; touch-action: pan-y; }
+.track input:active { cursor: grabbing; }
+.track input:focus-visible { outline-color: var(--you-ink); }
+.track input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--thumb); height: 8rem; background: none; border: 0; }
+.track input::-moz-range-thumb { width: var(--thumb); height: 8rem; background: none; border: 0; }
+.verdict { margin-top: 1.6rem; font-size: clamp(1.5rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.verdict b, .verdict span { white-space: nowrap; }
 .drips { position: absolute; top: calc(100% - 1px); width: 100%; height: 22rem; overflow: visible; pointer-events: none; }
 .drips path { fill: var(--you-low); }
 
@@ -340,7 +355,20 @@ legend { margin-bottom: 0.5rem; padding: 0; font-size: 1rem; font-weight: 700; }
 .finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 .finale-stage { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-footer { padding: 1.5rem var(--gutter) 2.25rem; color: var(--ink-soft); font-size: 1rem; text-align: center; }
+/* Only where the page is not already on the phone it is for. */
+.scan { display: none; }
+
+footer { padding: clamp(3rem, 8vw, 7rem) 0 1.5rem; overflow: clip; }
+.cast { width: 100%; touch-action: pan-y; }
+footer p { margin-top: 1.5rem; padding: 0 var(--gutter); color: var(--ink-soft); font-size: 1rem; text-align: center; }
+
+@media (min-width: 1180px) {
+  .scan:not([hidden]) { display: block; position: absolute; z-index: 2; right: var(--gutter); bottom: 1.5rem; width: 10.5rem; }
+  /* Without this much white around it, a camera cannot find the code. */
+  .scan svg { display: block; width: 100%; padding: 1.25rem; border: 2px solid var(--hairline); border-radius: 1.5rem; background: #fff; }
+  .scan-slime { width: 9rem; aspect-ratio: 208 / 190; margin: 0 auto -0.6rem; position: relative; }
+  .scan figcaption { margin-top: 0.7rem; font-size: 1rem; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; }
+}
 
 /* Smaller screens */
 
@@ -353,7 +381,7 @@ footer { padding: 1.5rem var(--gutter) 2.25rem; color: var(--ink-soft); font-siz
 @media (max-width: 860px) {
   .bar { grid-template-columns: auto 1fr auto; gap: 0.75rem; }
   .meter { justify-self: center; gap: 0.45rem; }
-  .hero-far canvas { width: calc(var(--w) * 0.62); margin-left: calc(var(--w) * -0.31); }
+  .hero-far canvas { width: calc(var(--w) * 0.62); margin: 1.25rem 0 0 calc(var(--w) * -0.31); }
   .hero-near canvas { top: 91%; width: calc(var(--w) * 0.5); margin-left: calc(var(--w) * -0.25); }
   h1 br { display: none; }
 
@@ -384,6 +412,7 @@ footer { padding: 1.5rem var(--gutter) 2.25rem; color: var(--ink-soft); font-siz
   .bar .button { padding: 0.4rem 0.9rem; font-size: 0.95rem; }
   .private dl { grid-template-columns: 1fr; gap: 1.4rem; }
   .finale-actions .button { width: 100%; }
+  .track { --thumb: 5rem; height: 6rem; }
 }
 
 /* The number says enough where the bar would push the button off the screen. */
